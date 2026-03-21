@@ -143,8 +143,8 @@ See [`RpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Inte
 
 | RPC | Direction | Description |
 |---|---|---|
-| `Chat` | Server→Client | Chat message from server |
-| `ClientMessage` | Server→Client | Client message (colored) |
+| `Chat` | Bidirectional | Client→Server: send chat; Server→Client: chat message |
+| `ClientMessage` | Server→Client | Server message (colored) |
 | `ShowDialog` | Server→Client | Show SA-MP dialog |
 | `DestroyObject` | Server→Client | Remove object |
 | `SetPlayerPos` | Server→Client | Teleport player |
