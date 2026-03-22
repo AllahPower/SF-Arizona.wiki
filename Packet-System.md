@@ -67,7 +67,7 @@ BitStreamReader reader = args.CreateReader();  // from RPC/packet args
 
 | Method | Reads |
 |---|---|
-| `ReadBool()` | 1 byte as boolean |
+| `ReadBool8()` | 1 byte as boolean |
 | `ReadBitBool()` | 1 bit as boolean |
 | `ReadUInt8()` | 1 byte |
 | `ReadUInt16()` | 2 bytes (little-endian) |
@@ -110,7 +110,15 @@ Arizona RP uses two custom packet transports:
 
 ### Parsing Arizona Packets
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/ArizonaPacket.cs)
+[Packet parser entrypoints](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/ArizonaPacket.cs)
+
+[Packet 220 models](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/Models/ArizonaPacket220Models.cs)
+
+[Packet 221 models](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/Models/ArizonaPacket221Models.cs)
+
+[Packet 220 parsers](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/Parsing/ArizonaPacket220CefParsers.cs)
+
+[Packet 221 parsers](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/Parsing/ArizonaPacket221Parsers.cs)
 
 ```csharp
 BitStreamReader reader = args.CreateReader();
@@ -120,12 +128,16 @@ reader.SkipBytes(1); // skip raw packet ID byte
 int subId = ArizonaPacket.ReadSubId220(ref reader);   // for packet 220
 int subId = ArizonaPacket.ReadSubId221(ref reader);   // for packet 221
 
-// Known packet IDs are in EArizonaPacketId enum
+// Known packet IDs are in EArizonaPacketId / EArizonaPacketIdEx
 ```
 
 ### Packet Parser Catalog
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.cs)
+[Main catalog](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.cs)
+
+[Arizona registrations](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.Arizona.cs)
+
+[Standard packet registrations](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.Standard.cs)
 
 ```csharp
 // Try parse incoming packet
@@ -139,7 +151,7 @@ if (SF.PacketParsers.TryParseIncoming(args, out PacketParseResult result))
 
 ## Common RPC IDs
 
-See [`ERpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/ERpcId.cs) for the full list. Common ones:
+See [`ERpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Enum/ERpcId.cs) for the full list. Common ones:
 
 | RPC | Direction | Description |
 |---|---|---|
@@ -151,7 +163,7 @@ See [`ERpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Int
 
 ## Common Packet IDs
 
-See [`EPacketId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/EPacketId.cs). Common ones:
+See [`EPacketId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Enum/EPacketId.cs). Common ones:
 
 | Packet | Description |
 |---|---|
@@ -159,3 +171,13 @@ See [`EPacketId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/
 | `VehicleSync` | Vehicle sync |
 | `ArizonaCef` (220) | Arizona custom payload (u8 subId) |
 | `ArizonaCefEx` (221) | Arizona extended payload (u16 subId) |
+
+## Packet Enums
+
+Arizona-specific enums were moved into dedicated enum folders:
+
+- `src/Interop/RakNet/Arizona/Enum/EArizonaPacketId.cs`
+- `src/Interop/RakNet/Arizona/Enum/EArizonaPacketIdEx.cs`
+- `src/Interop/RakNet/Arizona/Enum/EArizonaCoreCustomPacketId.cs`
+- `src/Interop/RakNet/Packets/Enum/EPacketId.cs`
+- `src/Interop/RakNet/Packets/Enum/ERpcId.cs`
