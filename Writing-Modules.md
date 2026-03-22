@@ -135,11 +135,11 @@ protected override async Task ExecuteAsync(CancellationToken cancellationToken)
 {
     // Subscribe to incoming RPC
     using IDisposable sub = Context.RegisterDisposable(
-        SF.Rpc.Subscribe(RpcId.Chat, OnChatRpc));
+        SF.Rpc.Subscribe(ERpcId.Chat, OnChatRpc));
 
     // Subscribe to incoming packets
     using IDisposable pktSub = Context.RegisterDisposable(
-        SF.Packets.SubscribeIncoming(PacketId.ArizonaCef, OnArizonaPacket));
+        SF.Packets.SubscribeIncoming(EPacketId.ArizonaCef, OnArizonaPacket));
 
     while (!cancellationToken.IsCancellationRequested)
     {

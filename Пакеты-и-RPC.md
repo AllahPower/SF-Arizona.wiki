@@ -15,7 +15,7 @@
 
 ```csharp
 // Обработчик одного RPC
-RpcSubscription sub = SF.Rpc.Subscribe(RpcId.Chat, args =>
+RpcSubscription sub = SF.Rpc.Subscribe(ERpcId.Chat, args =>
 {
     BitStreamReader reader = args.CreateReader();
     // парсинг...
@@ -23,10 +23,10 @@ RpcSubscription sub = SF.Rpc.Subscribe(RpcId.Chat, args =>
 sub.Dispose(); // отписка
 
 // Исходящие RPC
-RpcSubscription sub = SF.Rpc.SubscribeOutgoing(RpcId.Chat, args => { });
+RpcSubscription sub = SF.Rpc.SubscribeOutgoing(ERpcId.Chat, args => { });
 
 // Асинхронный поток
-await foreach (var args in SF.Rpc.Stream(RpcId.Chat, cancellationToken))
+await foreach (var args in SF.Rpc.Stream(ERpcId.Chat, cancellationToken))
 {
     // обработка каждого входящего RPC
 }
@@ -36,7 +36,7 @@ await foreach (var args in SF.Rpc.Stream(RpcId.Chat, cancellationToken))
 
 ```csharp
 // Входящий пакет
-RpcSubscription sub = SF.Packets.SubscribeIncoming(PacketId.ArizonaCef, args =>
+RpcSubscription sub = SF.Packets.SubscribeIncoming(EPacketId.ArizonaCef, args =>
 {
     BitStreamReader reader = args.CreateReader();
     reader.SkipBytes(1); // пропустить ID пакета
@@ -44,11 +44,11 @@ RpcSubscription sub = SF.Packets.SubscribeIncoming(PacketId.ArizonaCef, args =>
 });
 
 // Исходящий пакет
-RpcSubscription sub = SF.Packets.SubscribeOutgoing(PacketId.PlayerSync, args => { });
+RpcSubscription sub = SF.Packets.SubscribeOutgoing(EPacketId.PlayerSync, args => { });
 
 // Асинхронные потоки
-await foreach (var pkt in SF.Packets.StreamIncoming(PacketId.ArizonaCef, token)) { }
-await foreach (var pkt in SF.Packets.StreamOutgoing(PacketId.PlayerSync, token)) { }
+await foreach (var pkt in SF.Packets.StreamIncoming(EPacketId.ArizonaCef, token)) { }
+await foreach (var pkt in SF.Packets.StreamOutgoing(EPacketId.PlayerSync, token)) { }
 ```
 
 ## BitStreamReader
@@ -105,8 +105,8 @@ Arizona RP использует два кастомных транспорта �
 
 | Packet ID | Транспорт | Размер SubId |
 |---|---|---|
-| `PacketId.ArizonaCef` (220) | Arizona220 | `uint8` (0-255) |
-| `PacketId.ArizonaCefEx` (221) | Arizona221 | `uint16` (0-65535) |
+| `EPacketId.ArizonaCef` (220) | Arizona220 | `uint8` (0-255) |
+| `EPacketId.ArizonaCefEx` (221) | Arizona221 | `uint16` (0-65535) |
 
 ### Парсинг Arizona-пакетов
 
@@ -120,7 +120,7 @@ reader.SkipBytes(1); // пропустить сырой байт ID пакета
 int subId = ArizonaPacket.ReadSubId220(ref reader);   // для пакета 220
 int subId = ArizonaPacket.ReadSubId221(ref reader);   // для пакета 221
 
-// Известные ID пакетов в перечислении ArizonaPacketId
+// Известные ID пакетов в перечислении EArizonaPacketId
 ```
 
 ### Каталог парсеров пакетов
@@ -139,7 +139,7 @@ if (SF.PacketParsers.TryParseIncoming(args, out PacketParseResult result))
 
 ## Часто используемые RPC ID
 
-См. [перечисление `RpcId`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/RpcId.cs). Основные:
+См. [перечисление `ERpcId`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/ERpcId.cs). Основные:
 
 | RPC | Направление | Описание |
 |---|---|---|
@@ -151,7 +151,7 @@ if (SF.PacketParsers.TryParseIncoming(args, out PacketParseResult result))
 
 ## Часто используемые Packet ID
 
-См. [перечисление `PacketId`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/PacketId.cs). Основные:
+См. [перечисление `EPacketId`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/EPacketId.cs). Основные:
 
 | Пакет | Описание |
 |---|---|

@@ -40,14 +40,26 @@ Copy the resulting `SF.asi` to the GTA San Andreas directory.
 ```
 SF-Arizona/
 ├── src/
-│   ├── SF.csproj              # Project file, NativeAOT win-x86
-│   ├── Diagnostics/           # SFLog, SFLoggerProvider
+│   ├── SF.csproj                  # Project file, NativeAOT win-x86
+│   ├── Bootstrap/                 # SFBootstrap, SFSynchronizationContext
+│   ├── Diagnostics/               # SFLog, SFLoggerProvider
 │   ├── Interop/
-│   │   ├── Classes/           # Native SAMP class wrappers (CChat, CDialog, etc.)
-│   │   ├── Hooking/           # MinHook.NET based hook system
-│   │   └── RakNet/            # RPC/packet interception, BitStreamReader
-│   ├── Modules/               # Module runtime, container, and built-in modules
-│   └── SF/                    # High-level managed API (SF.Chat, SF.Dialog, etc.)
+│   │   ├── Classes/               # Native SAMP class wrappers (CChat, CDialog, etc.)
+│   │   ├── Hooking/               # Hook system + game hooks
+│   │   ├── Native/                # Win32, VK, MEM, AnsiString
+│   │   ├── Offsets/               # SampOffsets
+│   │   └── RakNet/
+│   │       ├── Arizona/           # Arizona packet parsers + enums (EArizonaPacketId)
+│   │       ├── Hooks/             # RakNet hook entry points
+│   │       ├── Incoming/          # Incoming RPC/packet managers
+│   │       ├── Outgoing/          # Outgoing RPC/packet managers
+│   │       ├── Packets/           # ERpcId, EPacketId + Parsing/
+│   │       ├── Sync/              # Sync data structures
+│   │       ├── SampRpc.cs         # SA-MP RPC record types + parsers
+│   │       ├── BitStreamReader.cs # Zero-alloc bitstream parser
+│   │       └── NetworkDispatcher.cs
+│   ├── Modules/                   # Module runtime, container, built-in modules
+│   └── SF/                        # High-level managed API (SF.Chat, SF.Dialog, etc.)
 └── README.md
 ```
 

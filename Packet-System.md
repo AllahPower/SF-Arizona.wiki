@@ -15,7 +15,7 @@ All hooks intercept at the RakNet level. Events are batched and dispatched on th
 
 ```csharp
 // Single RPC handler
-RpcSubscription sub = SF.Rpc.Subscribe(RpcId.Chat, args =>
+RpcSubscription sub = SF.Rpc.Subscribe(ERpcId.Chat, args =>
 {
     BitStreamReader reader = args.CreateReader();
     // parse...
@@ -23,10 +23,10 @@ RpcSubscription sub = SF.Rpc.Subscribe(RpcId.Chat, args =>
 sub.Dispose(); // unsubscribe
 
 // Outgoing RPC
-RpcSubscription sub = SF.Rpc.SubscribeOutgoing(RpcId.Chat, args => { });
+RpcSubscription sub = SF.Rpc.SubscribeOutgoing(ERpcId.Chat, args => { });
 
 // Async stream
-await foreach (var args in SF.Rpc.Stream(RpcId.Chat, cancellationToken))
+await foreach (var args in SF.Rpc.Stream(ERpcId.Chat, cancellationToken))
 {
     // process each incoming RPC
 }
@@ -36,7 +36,7 @@ await foreach (var args in SF.Rpc.Stream(RpcId.Chat, cancellationToken))
 
 ```csharp
 // Incoming packet
-RpcSubscription sub = SF.Packets.SubscribeIncoming(PacketId.ArizonaCef, args =>
+RpcSubscription sub = SF.Packets.SubscribeIncoming(EPacketId.ArizonaCef, args =>
 {
     BitStreamReader reader = args.CreateReader();
     reader.SkipBytes(1); // skip packet ID
@@ -44,11 +44,11 @@ RpcSubscription sub = SF.Packets.SubscribeIncoming(PacketId.ArizonaCef, args =>
 });
 
 // Outgoing packet
-RpcSubscription sub = SF.Packets.SubscribeOutgoing(PacketId.PlayerSync, args => { });
+RpcSubscription sub = SF.Packets.SubscribeOutgoing(EPacketId.PlayerSync, args => { });
 
 // Async streams
-await foreach (var pkt in SF.Packets.StreamIncoming(PacketId.ArizonaCef, token)) { }
-await foreach (var pkt in SF.Packets.StreamOutgoing(PacketId.PlayerSync, token)) { }
+await foreach (var pkt in SF.Packets.StreamIncoming(EPacketId.ArizonaCef, token)) { }
+await foreach (var pkt in SF.Packets.StreamOutgoing(EPacketId.PlayerSync, token)) { }
 ```
 
 ## BitStreamReader
@@ -105,8 +105,8 @@ Arizona RP uses two custom packet transports:
 
 | Packet ID | Transport | SubId Size |
 |---|---|---|
-| `PacketId.ArizonaCef` (220) | Arizona220 | `uint8` (0-255) |
-| `PacketId.ArizonaCefEx` (221) | Arizona221 | `uint16` (0-65535) |
+| `EPacketId.ArizonaCef` (220) | Arizona220 | `uint8` (0-255) |
+| `EPacketId.ArizonaCefEx` (221) | Arizona221 | `uint16` (0-65535) |
 
 ### Parsing Arizona Packets
 
@@ -120,7 +120,7 @@ reader.SkipBytes(1); // skip raw packet ID byte
 int subId = ArizonaPacket.ReadSubId220(ref reader);   // for packet 220
 int subId = ArizonaPacket.ReadSubId221(ref reader);   // for packet 221
 
-// Known packet IDs are in ArizonaPacketId enum
+// Known packet IDs are in EArizonaPacketId enum
 ```
 
 ### Packet Parser Catalog
@@ -139,7 +139,7 @@ if (SF.PacketParsers.TryParseIncoming(args, out PacketParseResult result))
 
 ## Common RPC IDs
 
-See [`RpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/RpcId.cs) for the full list. Common ones:
+See [`ERpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/ERpcId.cs) for the full list. Common ones:
 
 | RPC | Direction | Description |
 |---|---|---|
@@ -151,7 +151,7 @@ See [`RpcId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Inte
 
 ## Common Packet IDs
 
-See [`PacketId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/PacketId.cs). Common ones:
+See [`EPacketId` enum](https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/EPacketId.cs). Common ones:
 
 | Packet | Description |
 |---|---|
