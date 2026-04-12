@@ -161,6 +161,32 @@ using IDisposable sub = SF.Rpc.Bind(
     name: "Wiki.CustomDialog");
 ```
 
+## Отправка и эмуляция трафика
+
+Чтение — половина задачи. Чтобы *отправлять* или *внедрять* трафик используйте [`SF.Network`](Сеть). Он даёт `SendPacket` / `SendRpc` поверх реального `CRakClientInterface`, а также `SimulateIncomingPacket` / `SimulateIncomingRpc`, которые кладут синтетические пакеты в receive-очередь RakPeer — так же как `rakhook::emul_packet` и `emul_rpc`. Синтетический трафик проходит весь нативный пайплайн и его видят все фильтры, парсеры и подписчики.
+
+```csharp
+SF.Network.SimulateIncomingRpc(ERpcId.ClientMessage, static (ref BitStreamWriter w) =>
+{
+    w.WriteUInt32(0xFFAAAAAAu);
+    w.WriteStringUInt32Length("test");
+});
+```
+
+## Отмена трафика фильтрами
+
+`SF.Rpc` и `SF.Packets` содержат copy-on-write реестры фильтров на hook-потоке. Возврат `true` отменяет кадр до main-thread dispatcher:
+
+```csharp
+using IDisposable f = SF.Rpc.RegisterIncomingFilter(ERpcId.ClientMessage,
+    (nint payload, int bitLength) => IsSpam(payload, bitLength));
+
+using IDisposable global = SF.Packets.RegisterOutgoingFilter((id, ptr, bits) =>
+    id == (int)EPacketId.PlayerSync && ShouldSuppressSync(ptr, bits));
+```
+
+Фильтры не должны аллоцировать; тяжёлую логику выносите в обычную подписку.
+
 ## Что даёт raw API
 
 Плюсы:

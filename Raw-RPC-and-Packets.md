@@ -148,6 +148,32 @@ using IDisposable sub = SF.Rpc.Bind(
     name: "Wiki.CustomDialog");
 ```
 
+## Sending and emulating traffic
+
+Reading is half the story — to *send* or to *inject* traffic use [`SF.Network`](Networking). It exposes `SendPacket` / `SendRpc` over the real `CRakClientInterface`, and `SimulateIncomingPacket` / `SimulateIncomingRpc` which push synthetic frames into RakPeer's receive queue the way `rakhook::emul_packet` and `emul_rpc` do. Synthetic traffic travels through the full native pipeline and is observed by every filter, parser and subscriber.
+
+```csharp
+SF.Network.SimulateIncomingRpc(ERpcId.ClientMessage, static (ref BitStreamWriter w) =>
+{
+    w.WriteUInt32(0xFFAAAAAAu);
+    w.WriteStringUInt32Length("test");
+});
+```
+
+## Cancelling traffic with filters
+
+`SF.Rpc` and `SF.Packets` expose copy-on-write filter registries that run on the hook thread — returning `true` cancels the frame before it reaches the main-thread dispatcher:
+
+```csharp
+using IDisposable f = SF.Rpc.RegisterIncomingFilter(ERpcId.ClientMessage,
+    (nint payload, int bitLength) => IsSpam(payload, bitLength));
+
+using IDisposable global = SF.Packets.RegisterOutgoingFilter((id, ptr, bits) =>
+    id == (int)EPacketId.PlayerSync && ShouldSuppressSync(ptr, bits));
+```
+
+Keep filters allocation-free; heavy work belongs in a regular subscription.
+
 ## Why use the raw API
 
 Pros:

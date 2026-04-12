@@ -26,8 +26,13 @@ AZVoice outgoing voice:    RakClient::Send -> OutgoingPacketHook -> main-thread 
 
 All network callbacks are queued first and then executed on the main thread.
 
+Filters (`SF.Rpc.RegisterIncomingFilter`, `SF.Packets.RegisterOutgoingFilter`, …) run synchronously on the hook thread and can cancel a frame before it is queued for the dispatcher.
+
+Outbound helpers and synthetic-incoming injection live on [`SF.Network`](Networking), which builds on `CRakClientInterface::Send` / `RPC` and on `AllocPacket` + `WriteLock`/`WriteUnlock` for rakhook-style emulation.
+
 ## Pages
 
+- [Networking (SF.Network)](Networking)
 - [Working with raw RPC and packets](Raw-RPC-and-Packets)
 - [Working with SFEvents](Working-with-SFEvents)
 - [Arizona Custom Packets](Arizona-Custom-Packets)
