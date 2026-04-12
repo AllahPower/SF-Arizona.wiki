@@ -2,13 +2,12 @@
 
 # SF-Arizona
 
-**Модульный hooking-фреймворк для Arizona RP на SA-MP 0.3.7 R3-1**
-Построен на .NET 10 NativeAOT, компилируется в один `SF.asi`.
+*C#-фреймворк, который поднимает всё игровое окружение SA-MP и GTA San Andreas в managed-код - пишите полноценные модификации через модульную систему и готовое API, а не через ручные патчи памяти*
 
-[![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-win--x86-blue)](#)
+[![.NET](https://img.shields.io/badge/.NET_10-NativeAOT-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![Platform](https://img.shields.io/badge/platform-win--x86-blue)](https://github.com/AllahPower/SF-Arizona)
 [![SA-MP](https://img.shields.io/badge/SA--MP-0.3.7%20R3--1-orange)](#)
-[![SAMPFUNCS](https://img.shields.io/badge/SAMPFUNCS-v5.5.0-green)](#)
+[![SAMPFUNCS](https://img.shields.io/badge/SAMPFUNCS-v5.5.0-green)](https://www.blast.hk/threads/17/)
 
 [Установка](Установка) · [Модули](Написание-модулей) · [Сеть](Сеть) · [Исходники](https://github.com/AllahPower/SF-Arizona)
 
@@ -16,9 +15,19 @@
 
 ---
 
-## Что это
+## О проекте
 
-SF-Arizona перехватывает RakNet-трафик и внутренние структуры игры, чтобы игровую логику можно было писать как управляемые C#-модули вместо ручных патчей памяти. Фреймворк даёт типизированные обёртки над пулами SA-MP, async-API для диалогов и чата, а также двухслойный сетевой доступ - низкоуровневый `SF.Rpc` / `SF.Packets` и высокоуровневый `SF.Events` с готовыми парсерами.
+**SF-Arizona** поднимает игровое окружение SA-MP и GTA San Andreas в высокоуровневый C#-API и превращает разработку модификаций в обычное прикладное программирование. Целевое окружение - **SA-MP 0.3.7 R3-1** поверх **Arizona RP**; сборка через NativeAOT даёт единый `SF.asi`, не требующий .NET runtime на машине пользователя.
+
+Основная идея проста: вместо ASM-хуков и ручных патчей памяти вы пишете **модули** - обычные C#-классы в `src/Modules/`, где реализуете нужную игровую логику. Фреймворк берёт на себя всё остальное: хукает RakNet в обе стороны, мапит нативные пулы игроков, транспорта, объектов и прочих сущностей, отдаёт структурированные события и управляет жизненным циклом модулей.
+
+### Что даёт фреймворк
+
+- **Игровое окружение в C#** - players, vehicles, objects, dialogs, chat и остальные сущности SA-MP доступны как типизированные безопасные обёртки прямо из модуля
+- **Сетевой слой** - перехват и декодирование всех RPC и пакетов в обе стороны, включая кастомные пакеты Arizona (ID 220/221), с zero-allocation `BitStreamReader`
+- **Module-first архитектура** - всё, что пишет пользователь, живёт в `src/Modules/`: модуль - самодостаточный класс с полным доступом к игровому API, сетевым событиям, нативным пулам, чат-командам и фоновым потокам
+- **Инструменты разработчика** - встроенный web-дебаггер трафика, structured logging, телеметрия, in-game дашборд `/sfs`
+- **Single-file delivery** - один нативный DLL без внешних зависимостей благодаря .NET 10 NativeAOT
 
 ## Быстрый старт
 
