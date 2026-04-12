@@ -55,7 +55,7 @@ bool ok = SF.Network.SimulateIncomingPacket(static (ref BitStreamWriter w) =>
 });
 ```
 
-Emulation only works after the client has received at least one real RPC — the hook needs the server's `PlayerID` and `RakPeer` pointer. `SimulateIncomingPacket` returns `false` if either is unavailable or if the AllocPacket/WriteLock resolution failed.
+Emulation only works after the client has received at least one real RPC - the hook needs the server's `PlayerID` and `RakPeer` pointer. `SimulateIncomingPacket` returns `false` if either is unavailable or if the AllocPacket/WriteLock resolution failed.
 
 ## Emulating incoming RPCs
 
@@ -94,7 +94,7 @@ Global filters (no explicit id) receive the transport id as the first argument, 
 | `SF.Packets.RegisterIncomingFilter` | Cancel incoming raw packets |
 | `SF.Packets.RegisterOutgoingFilter` | Cancel outgoing raw packets |
 
-Filters execute synchronously on the RakNet thread — keep them allocation-free and quick. Heavy work belongs in a regular subscription.
+Filters execute synchronously on the RakNet thread - keep them allocation-free and quick. Heavy work belongs in a regular subscription.
 
 ## BitStreamWriter
 
@@ -108,13 +108,13 @@ The writer is a `ref struct` aligned with the RakNet bitstream format used by SA
 | `WriteBytes(ReadOnlySpan<byte>)` | Raw byte run |
 | `WriteFixedString(string, byteLength)` | Windows-1251 encoded, fixed buffer |
 | `WriteStringUInt8Length` / `WriteStringUInt16Length` / `WriteStringUInt32Length` | Length-prefixed strings |
-| `WriteCompressedUInt32` | RakNet `WriteCompressed<unsigned int>` — matches the ID_RPC bit-length prefix |
+| `WriteCompressedUInt32` | RakNet `WriteCompressed<unsigned int>` - matches the ID_RPC bit-length prefix |
 
 `BitLength` and `ByteLength` expose the current writer size, `AsSpan()` returns the written portion, `ToArray()` copies it out.
 
 ## Pitfalls
 
 - Emulation requires an active RakNet session; guard on `SF.Network.SimulateIncomingPacket(...)` returning `true`.
-- Packet IDs must be encoded as the first byte of the payload — `SendPacket` does not add them for you.
+- Packet IDs must be encoded as the first byte of the payload - `SendPacket` does not add them for you.
 - Outgoing RPCs participate in the framework's own `OutgoingRpcPacketHook`, which means your own filters and subscribers see them.
 - `SimulateIncomingRpc` fires through `HandleRpcPacket`, so filters you register with `SF.Rpc.RegisterIncomingFilter` will observe (and can cancel) synthetic RPCs too.

@@ -14,7 +14,7 @@
 
 1. Download `SF.asi` from [Releases](https://github.com/AllahPower/SF-Arizona/releases).
 2. Copy `SF.asi` into your GTA San Andreas root directory (next to `gta_sa.exe`).
-3. Make sure SAMPFUNCS is installed — SF-Arizona loads as a SAMPFUNCS plugin.
+3. Make sure SAMPFUNCS is installed - SF-Arizona loads as a SAMPFUNCS plugin.
 4. Launch the game and connect to an Arizona RP server.
 5. Type `/sfs` in chat to verify the module dashboard opens.
 

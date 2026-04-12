@@ -42,7 +42,7 @@ Created → Starting → Running → Stopping → Stopped
 
 OnStartingAsync()          // Setup, allocate resources
   ↓
-ExecuteAsync(token)        // Main loop — runs until cancelled or throws
+ExecuteAsync(token)        // Main loop - runs until cancelled or throws
   ↓ (success)
 OnCompletedAsync()         // Clean completion
   ↓ (exception)
@@ -74,7 +74,7 @@ Modules are sorted by `Order` (ascending), then `DisplayName` (alphabetical).
 
 | Command | Description |
 |---|---|
-| `/sfs` | Interactive dashboard dialog — shows all modules with state, uptime, load, and action buttons |
+| `/sfs` | Interactive dashboard dialog - shows all modules with state, uptime, load, and action buttons |
 | `/sfs status [page]` | Quick status in chat (paginated, 6 per page) |
 | `/sfs info <id>` | Detailed info dialog for a specific module |
 | `/sfs start <id>` | Start a stopped module |
@@ -87,13 +87,13 @@ Module can be resolved by id, display name, or partial match.
 
 Each module automatically tracks:
 
-- **State** — current lifecycle state
-- **Uptime** — time since last start
-- **Load** — duty cycle percentage (sync work / iteration period)
-- **Loop metrics** — count, avg/max iteration time
-- **Counters** — custom named counters (e.g., `commands.invoked`)
-- **Details** — custom key-value pairs (e.g., `status=idle`)
-- **Heartbeat** — last activity timestamp
-- **Faults** — fault count, last exception info
-- **Memory** — process memory snapshot (polled every 2s)
-- **Threads** — start and last thread IDs
+- **State** - current lifecycle state
+- **Uptime** - time since last start
+- **Load** - duty cycle percentage (sync work / iteration period)
+- **Loop metrics** - count, avg/max iteration time
+- **Counters** - custom named counters (e.g., `commands.invoked`)
+- **Details** - custom key-value pairs (e.g., `status=idle`)
+- **Heartbeat** - last activity timestamp
+- **Faults** - fault count, last exception info
+- **Memory** - process memory snapshot (polled every 2s)
+- **Threads** - start and last thread IDs

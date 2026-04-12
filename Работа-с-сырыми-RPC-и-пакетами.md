@@ -163,7 +163,7 @@ using IDisposable sub = SF.Rpc.Bind(
 
 ## Отправка и эмуляция трафика
 
-Чтение — половина задачи. Чтобы *отправлять* или *внедрять* трафик используйте [`SF.Network`](Сеть). Он даёт `SendPacket` / `SendRpc` поверх реального `CRakClientInterface`, а также `SimulateIncomingPacket` / `SimulateIncomingRpc`, которые кладут синтетические пакеты в receive-очередь RakPeer — так же как `rakhook::emul_packet` и `emul_rpc`. Синтетический трафик проходит весь нативный пайплайн и его видят все фильтры, парсеры и подписчики.
+Чтение - половина задачи. Чтобы *отправлять* или *внедрять* трафик используйте [`SF.Network`](Сеть). Он даёт `SendPacket` / `SendRpc` поверх реального `CRakClientInterface`, а также `SimulateIncomingPacket` / `SimulateIncomingRpc`, которые кладут синтетические пакеты в receive-очередь RakPeer - так же как `rakhook::emul_packet` и `emul_rpc`. Синтетический трафик проходит весь нативный пайплайн и его видят все фильтры, парсеры и подписчики.
 
 ```csharp
 SF.Network.SimulateIncomingRpc(ERpcId.ClientMessage, static (ref BitStreamWriter w) =>

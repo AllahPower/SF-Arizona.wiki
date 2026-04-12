@@ -2,7 +2,7 @@
 
 [Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Pools/SFGamePools.cs)
 
-`SF.Pools` aggregates every SA-MP object pool exposed by the framework into a single entry point, plus net-game-level helpers. Prefer pool-specific entry points on `SF` itself (`SF.Players`, `SF.Vehicles`) where they exist — `SF.Pools.Actors`, `.Objects`, `.Pickups`, `.Menus`, `.GangZones`, `.Labels`, `.TextDraws` cover the rest.
+`SF.Pools` aggregates every SA-MP object pool exposed by the framework into a single entry point, plus net-game-level helpers. Prefer pool-specific entry points on `SF` itself (`SF.Players`, `SF.Vehicles`) where they exist - `SF.Pools.Actors`, `.Objects`, `.Pickups`, `.Menus`, `.GangZones`, `.Labels`, `.TextDraws` cover the rest.
 
 ## Net-game state
 
@@ -50,7 +50,7 @@ Pool-specific helpers (examples):
 
 - `SF.Pools.GangZones.Create(id, l, t, r, b, argb)` / `StartFlashing` / `StopFlashing` / `Delete`
 - `SF.Pools.Labels.Create(id, text, argb, pos, drawDistance, behindWalls, attachedToPlayer, attachedToVehicle)`
-- `SF.Pools.Menus.CurrentMenu` — id of the currently open menu
+- `SF.Pools.Menus.CurrentMenu` - id of the currently open menu
 
 ## Entities
 

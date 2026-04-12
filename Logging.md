@@ -4,8 +4,8 @@
 
 SF-Arizona uses a two-layer logging system:
 
-1. **SFLog** — low-level background file writer ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLog.cs))
-2. **SFLoggerProvider** — `ILoggerProvider` bridge for modules ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLoggerProvider.cs))
+1. **SFLog** - low-level background file writer ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLog.cs))
+2. **SFLoggerProvider** - `ILoggerProvider` bridge for modules ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLoggerProvider.cs))
 
 All log entries are written to `sf_arz.log` next to `gta_sa.exe` via a dedicated background thread, ensuring zero blocking on the game thread.
 

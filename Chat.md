@@ -31,7 +31,7 @@ Returns entries from the native ring buffer (`SampOffsets.CChat.EntryCount` == f
 
 ## Registering chat commands
 
-Prefer `Context.RegisterChatCommand` inside a module — it attaches telemetry and auto-disposes on module stop. The lower-level `SF.Chat.RegisterChatCommand` is available outside of a module context:
+Prefer `Context.RegisterChatCommand` inside a module - it attaches telemetry and auto-disposes on module stop. The lower-level `SF.Chat.RegisterChatCommand` is available outside of a module context:
 
 ```csharp
 using IDisposable cmd = SF.Chat.RegisterChatCommand("mycmd", args =>
@@ -57,7 +57,7 @@ await foreach (ChatEntry entry in SF.Chat.StreamLocalChatEntries(token))
 
 await foreach (ServerChatEntry entry in SF.Chat.StreamServerChatEntries(token))
 {
-    // entries originated from server RPCs — with the source ERpcId attached
+    // entries originated from server RPCs - with the source ERpcId attached
 }
 ```
 
@@ -89,4 +89,4 @@ if (SF.ArizonaChat.IsAvailable)
 | `GetUserRooms()` | Snapshot of all rooms the framework registered |
 | `IsUserRoom(id)` | True if a room id belongs to SF (safe to remove/update) |
 
-Room registration is persistent across game states — SF re-applies it when Arizona chat reloads.
+Room registration is persistent across game states - SF re-applies it when Arizona chat reloads.

@@ -17,9 +17,9 @@ SFDialogButton button = await SF.Dialog.ShowMessage("Title", "Body text");
     header: "Name\tValue");
 ```
 
-`SF.Dialog.Show(DialogStyle, title, text, okButton, cancelButton)` — общий метод для password / tablist-стилей. Подписи кнопок по умолчанию берутся из `OkCaption` / `CancelCaption` (статические поля, удобно для локализации).
+`SF.Dialog.Show(DialogStyle, title, text, okButton, cancelButton)` - общий метод для password / tablist-стилей. Подписи кнопок по умолчанию берутся из `OkCaption` / `CancelCaption` (статические поля, удобно для локализации).
 
-Диалоги сериализованы — новый ждёт закрытия предыдущего, поэтому их можно `await`-ить последовательно без ручной координации.
+Диалоги сериализованы - новый ждёт закрытия предыдущего, поэтому их можно `await`-ить последовательно без ручной координации.
 
 ## SF.Keyboard
 
@@ -28,12 +28,12 @@ SFDialogButton button = await SF.Dialog.ShowMessage("Title", "Body text");
 ```csharp
 if (SF.Keyboard.IsKeyDown(VK.F5))
 {
-    // удерживается — срабатывает каждый кадр
+    // удерживается - срабатывает каждый кадр
 }
 
 if (SF.Keyboard.IsKeyPressed(VK.F5))
 {
-    // фронт — срабатывает один раз на нажатие
+    // фронт - срабатывает один раз на нажатие
 }
 ```
 

@@ -19,7 +19,7 @@ SFDialogButton button = await SF.Dialog.ShowMessage("Title", "Body text");
 
 `SF.Dialog.Show(DialogStyle, title, text, okButton, cancelButton)` is the generic entry point when you need password or tablist styles. Button captions default to `OkCaption` / `CancelCaption` (settable statics, useful for localization).
 
-Dialogs are serialized — a new dialog waits until the previous one is dismissed, so you can `await` them sequentially without extra coordination.
+Dialogs are serialized - a new dialog waits until the previous one is dismissed, so you can `await` them sequentially without extra coordination.
 
 ## SF.Keyboard
 
@@ -28,12 +28,12 @@ Dialogs are serialized — a new dialog waits until the previous one is dismisse
 ```csharp
 if (SF.Keyboard.IsKeyDown(VK.F5))
 {
-    // held — fires every frame you ask
+    // held - fires every frame you ask
 }
 
 if (SF.Keyboard.IsKeyPressed(VK.F5))
 {
-    // edge — fires once per key press
+    // edge - fires once per key press
 }
 ```
 

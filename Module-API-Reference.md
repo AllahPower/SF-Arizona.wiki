@@ -109,7 +109,7 @@ await Task.Yield();  // outside scope
 Tracks:
 - Iteration count
 - Average/max loop duration (milliseconds)
-- Duty cycle — ratio of sync work to iteration period
+- Duty cycle - ratio of sync work to iteration period
 
 ## ModuleDescriptor
 

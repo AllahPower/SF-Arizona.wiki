@@ -60,7 +60,7 @@ ushort? aimedId = SF.Players.GetAimedPlayerId();
 SFRemotePlayer? aimed = SF.Players.GetAimedPlayer();
 ```
 
-Returned from the local player's aim data — useful for HUD-style modules.
+Returned from the local player's aim data - useful for HUD-style modules.
 
 ## Common pattern: enumerate + act
 
@@ -75,4 +75,4 @@ foreach (SFRemotePlayer other in SF.Players
 }
 ```
 
-Note that `SFPlayer`/`SFRemotePlayer` are lightweight wrappers over the pool — they re-read native state on every access, so properties always reflect the latest frame.
+Note that `SFPlayer`/`SFRemotePlayer` are lightweight wrappers over the pool - they re-read native state on every access, so properties always reflect the latest frame.

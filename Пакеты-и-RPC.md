@@ -28,7 +28,7 @@ AZVoice outgoing voice:    RakClient::Send -> OutgoingPacketHook -> main-thread 
 
 Фильтры (`SF.Rpc.RegisterIncomingFilter`, `SF.Packets.RegisterOutgoingFilter`, …) выполняются синхронно на hook-потоке и отменяют кадр до попадания в очередь dispatcher-а.
 
-Отправка и внедрение синтетического трафика живут на [`SF.Network`](Сеть) — поверх `CRakClientInterface::Send`/`RPC` и связки `AllocPacket` + `WriteLock`/`WriteUnlock` для rakhook-стиля.
+Отправка и внедрение синтетического трафика живут на [`SF.Network`](Сеть) - поверх `CRakClientInterface::Send`/`RPC` и связки `AllocPacket` + `WriteLock`/`WriteUnlock` для rakhook-стиля.
 
 ## Разделы
 
