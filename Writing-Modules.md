@@ -165,7 +165,16 @@ Context.SetDetail("status", null);
 
 ## File I/O
 
+Use the storage handles on `Context` instead of raw `File.*` calls. See [Module Storage](Module-Storage) for the full reference.
+
 ```csharp
-string path = Path.Combine(SF.UserFilesDirectory, "my-module-data.json");
-File.WriteAllText(path, json);
+// user-writable data: <MyDocuments>\GTA San Andreas User Files\SF\<moduleId>\
+Context.UserData.WriteAllText("state.json", json);
+
+// assets next to gta_sa.exe: <GameDir>\SF\<moduleId>\
+byte[] blob = Context.Assets.ReadAllBytes("preset.bin");
+
+// typed JSON config (requires a source-generated JsonTypeInfo for AOT)
+MyConfig cfg = Context.Config.Load(MyConfigContext.Default.MyConfig, static () => new MyConfig());
+Context.Config.Save(MyConfigContext.Default.MyConfig, cfg);
 ```

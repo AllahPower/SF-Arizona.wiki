@@ -63,6 +63,9 @@
 |---|---|---|
 | `Descriptor` | `ModuleDescriptor` | Immutable module metadata |
 | `CancellationToken` | `CancellationToken` | Signals module shutdown |
+| `Assets` | `IModuleStorage` | Module asset folder at `<GameDir>\SF\<id>\`, see [Module Storage](Module-Storage) |
+| `UserData` | `IModuleStorage` | Per-user folder at `<MyDocuments>\GTA San Andreas User Files\SF\<id>\` |
+| `Config` | `IModuleConfig` | Typed JSON config at `<UserData>\config.json` |
 
 ### Telemetry Methods
 

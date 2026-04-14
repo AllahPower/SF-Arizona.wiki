@@ -63,6 +63,9 @@
 |---|---|---|
 | `Descriptor` | `ModuleDescriptor` | Неизменяемые метаданные модуля |
 | `CancellationToken` | `CancellationToken` | Сигнал остановки модуля |
+| `Assets` | `IModuleStorage` | Папка ассетов модуля `<GameDir>\SF\<id>\`, см. [Хранилище модулей](Хранилище-модулей) |
+| `UserData` | `IModuleStorage` | Пользовательская папка `<Мои документы>\GTA San Andreas User Files\SF\<id>\` |
+| `Config` | `IModuleConfig` | Типизированный JSON-конфиг `<UserData>\config.json` |
 
 ### Методы телеметрии
 

@@ -5,6 +5,7 @@
 - [Module System](Module-System)
 - [Writing Modules](Writing-Modules)
 - [Module API](Module-API-Reference)
+- [Config & Assets](Module-Storage)
 - [Logging](Logging)
 
 **High-level**
@@ -32,6 +33,7 @@
 - [Модули](Модульная-система)
 - [Написание](Написание-модулей)
 - [API](API-модулей)
+- [Конфиги и ассеты](Хранилище-модулей)
 - [Логирование](Логирование)
 
 **High-level**
