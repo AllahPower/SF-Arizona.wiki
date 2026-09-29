@@ -1,5 +1,8 @@
 # Работа с сырыми RPC и пакетами
 
+> [!NOTE]
+> Примеры с `SF`, нативными обёртками и `*Args` используют host API Runtime. Для внешнего плагина используйте `Context.SF` и контракты `SF.Abstractions`; методы и типы могут отличаться. Актуальные namespace и границы API: [архитектура и совместимость](Architecture-and-Compatibility). Примеры без зависимости от Runtime: [внешние плагины](External-Plugins).
+
 ## Когда использовать raw API
 
 Этот слой нужен в трёх случаях:
@@ -14,12 +17,17 @@
 
 Исходник:
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpc.cs`
 
 ### Подписка на входящий RPC по enum
 
 ```csharp
-using SFSharp;
+using SFSharp.Abstractions.Interop.RakNet;
+using SFSharp.Runtime;
+using SFSharp.Runtime.Network.RakNet;
+using SFSharp.Runtime.Network.RakNet.Arizona;
+using SFSharp.Runtime.Network.RakNet.Incoming;
+using SFSharp.Runtime.Network.RakNet.Rpc;
 
 using IDisposable sub = SF.Rpc.Subscribe(ERpcId.ShowDialog, args =>
 {
@@ -59,8 +67,8 @@ await foreach (IncomingRpcPayload payload in SF.Rpc.Stream(ERpcId.ClientMessage,
 
 Исходники:
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFPacketParsers.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/BitStreamReader.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFPacketParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Interop/RakNet/BitStreamReader.cs`
 
 ### Подписка на обычный пакет
 
@@ -69,16 +77,16 @@ using IDisposable sub = SF.Packets.SubscribeIncoming(EPacketId.PlayerSync, args 
 {
     BitStreamReader reader = args.CreateReader();
     byte packetId = reader.ReadUInt8();
-    byte leftRight = reader.ReadUInt8();
-
-    SF.Chat.Add($"player sync packet={packetId} lr={leftRight}");
+    SF.Chat.Add($"player sync packet={packetId} payloadBits={reader.RemainingBits}");
 });
 ```
 
 ### Подписка на исходящий пакет
 
+Входящая и исходящая синхронизация имеют разные payload. Не читайте входящий onfoot как исходящую raw-структуру: используйте типизированный парсер сжатого формата.
+
 ```csharp
-using IDisposable sub = SF.Packets.SubscribeOutgoing(EPacketId.StatsSync, args =>
+using IDisposable sub = SF.Packets.SubscribeOutgoing(EPacketId.StatsUpdate, args =>
 {
     BitStreamReader reader = args.CreateReader();
     byte packetId = reader.ReadUInt8();
@@ -111,7 +119,7 @@ using IDisposable sub = SF.Packets.SubscribeIncoming(EPacketId.ArizonaCef, args 
 Если нужен уже разделённый transport с готовым `SubId`, удобнее использовать `SF.Arizona`:
 
 ```csharp
-using IDisposable sub220 = SF.Arizona.SubscribeIncoming(EArizona.TextDrawPositionUpdate, args =>
+using IDisposable sub220 = SF.Arizona.SubscribeIncoming(EArizona.TranslateObservedTextDrawPosition, args =>
 {
     BitStreamReader reader = args.CreateReader();
     ushort textdrawId = reader.ReadUInt16();
@@ -204,8 +212,8 @@ using IDisposable global = SF.Packets.RegisterOutgoingFilter((id, ptr, bits) =>
 
 ## Полезные файлы
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFRpc.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFPacketParsers.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Rpc/SampRpc.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Arizona/ArizonaPacket.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFPacketParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/RakNet/Rpc/SampRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/RakNet/Arizona/ArizonaPacket.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/RakNet/Packets/Catalog/PacketParserCatalog.cs`

@@ -1,6 +1,9 @@
 # Players (SF.Players)
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Players/SFPlayers.cs)
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/Players/SFPlayers.cs)
 
 `SF.Players` is the typed façade over SA-MP's player pool. It exposes the local player, remote players, and snapshots of the pool state.
 

@@ -1,8 +1,11 @@
 # Справочник API модулей
 
+> [!NOTE]
+> Публичный контракт - `ISFModule` и `IModuleContext` из `SFSharp.Abstractions.Modules`. `SFModuleBase` и `ModuleContext` являются реализациями Runtime. Внешние плагины используют `Context.SF` и `Context.Telemetry`; методы телеметрии на `IModuleContext` сохранены как совместимые обёртки. `TrackLoop` возвращает `IDisposable`.
+
 ## SFModuleAttribute
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Modules/SFModuleAttribute.cs)
 
 ```csharp
 [SFModule("id", "DisplayName",
@@ -24,16 +27,17 @@
 | `ExecutionModel` | `ModuleExecutionModel` | `MainThread` | Модель потоков |
 | `RestartPolicy` | `ModuleRestartPolicy` | `Manual` | Политика автоперезапуска |
 | `Order` | `int` | `0` | Порядок запуска (по возрастанию) |
+| `Dependencies` | `string[]` | `[]` | ID модулей, которые должны работать до запуска |
 
 ## SFModuleBase
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/SFModuleBase.cs)
 
 ### Защищенные свойства
 
 | Свойство | Тип | Описание |
 |---|---|---|
-| `Context` | `ModuleContext` | Контекст выполнения с телеметрией и сервисами |
+| `Context` | `IModuleContext` | Контекст выполнения с телеметрией и сервисами |
 | `Log` | `ILogger` | Логгер модуля (Microsoft.Extensions.Logging) |
 
 ### Абстрактные методы
@@ -51,17 +55,20 @@
 | `Task OnFaultedAsync(Exception)` | После исключения в `ExecuteAsync` |
 | `Task OnStoppingAsync()` | Всегда, при остановке (в `finally`) |
 | `Task OnStoppedAsync()` | Всегда, после `OnStoppingAsync` (в `finally`) |
-| `ILogger CreateLogger(ModuleContext)` | Переопределите для кастомного логгера |
+| `ILogger CreateLogger(IModuleContext)` | Переопределите для кастомного логгера |
 
 ## ModuleContext
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Modules/IModuleContext.cs)
 
 ### Свойства
 
 | Свойство | Тип | Описание |
 |---|---|---|
 | `Descriptor` | `ModuleDescriptor` | Неизменяемые метаданные модуля |
+| `SF` | `ISF` | Игровой API хоста |
+| `Log` | `ILogger` | Логгер модуля |
+| `Telemetry` | `IModuleTelemetry` | Потокобезопасный контракт телеметрии |
 | `CancellationToken` | `CancellationToken` | Сигнал остановки модуля |
 | `Assets` | `IModuleStorage` | Папка ассетов модуля `<GameDir>\SF\<id>\`, см. [Хранилище модулей](Хранилище-модулей) |
 | `UserData` | `IModuleStorage` | Пользовательская папка `<Мои документы>\GTA San Andreas User Files\SF\<id>\` |
@@ -76,7 +83,7 @@
 | `SetStatusText` | `void SetStatusText(string? value)` | Установить статус в дашборде |
 | `IncrementCounter` | `void IncrementCounter(string name, long delta = 1)` | Инкрементировать именованный счетчик |
 | `SetDetail` | `void SetDetail(string key, string? value)` | Установить/удалить пару ключ-значение |
-| `TrackLoop` | `ModuleLoopScope TrackLoop(string? activity = null)` | Начать замер итерации цикла |
+| `TrackLoop` | `IDisposable TrackLoop(string? activity = null)` | Начать замер итерации цикла |
 | `GetSnapshot` | `ModuleRuntimeSnapshot GetSnapshot()` | Получить полный снимок телеметрии |
 
 ### Управление ресурсами
@@ -95,13 +102,13 @@
 
 ## ModuleLoopScope
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/Lifecycle/ModuleLoopScope.cs)
 
 `readonly struct`, реализующий `IDisposable`. Записывает длительность итерации при вызове `Dispose()`.
 
 ```csharp
 // Используйте как using БЛОК (не объявление) с yield снаружи:
-using (ModuleLoopScope _ = Context.TrackLoop("activity"))
+using (IDisposable _ = Context.TrackLoop("activity"))
 {
     // измеряемая работа
 }
@@ -116,7 +123,7 @@ await Task.Yield();  // вне scope
 
 ## ModuleDescriptor
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Modules/ModuleDescriptor.cs)
 
 Неизменяемая запись, создаваемая из атрибута `[SFModule]` через `ModuleDescriptor.FromType(typeof(T))`.
 
@@ -130,13 +137,14 @@ await Task.Yield();  // вне scope
 | `ExecutionModel` | `ModuleExecutionModel` |
 | `RestartPolicy` | `ModuleRestartPolicy` |
 | `Order` | `int` |
+| `Dependencies` | `IReadOnlyList<string>` |
 | `ModuleType` | `Type` |
 
 ## ModuleRuntimeSnapshot
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Modules/Lifecycle/ModuleRuntimeSnapshot.cs)
 
-Sealed record с 25 полями, фиксирующими полное состояние модуля.
+Неизменяемая sealed record, фиксирующая полное состояние модуля.
 
 | Поле | Тип | Описание |
 |---|---|---|
@@ -180,4 +188,4 @@ Sealed record с 25 полями, фиксирующими полное сост
 `Created` | `Starting` | `Running` | `Stopping` | `Stopped` | `Faulted`
 
 ### ModuleStopReason
-`None` | `Completed` | `UserRequested` | `RestartRequested` | `ContainerShutdown` | `Faulted`
+`None` | `Completed` | `UserRequested` | `RestartRequested` | `ContainerShutdown` | `Faulted` | `PluginUnload`

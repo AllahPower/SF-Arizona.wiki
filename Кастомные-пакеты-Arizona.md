@@ -116,14 +116,14 @@ packet 221 -> u16 subId -> payload
 
 Основные файлы:
 
-- `src/Interop/RakNet/Arizona/Enum/EArizona.cs`
-- `src/Interop/RakNet/Arizona/Enum/EArizonaEx.cs`
-- `src/Interop/RakNet/Arizona/ArizonaPacket.cs`
-- `src/Interop/RakNet/Arizona/Models/ArizonaPacket220Models.cs`
-- `src/Interop/RakNet/Arizona/Models/ArizonaPacket221Models.cs`
-- `src/Interop/RakNet/Arizona/Parsing/ArizonaPacket220CefParsers.cs`
-- `src/Interop/RakNet/Arizona/Parsing/ArizonaPacket221Parsers.cs`
-- `src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.Arizona.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizona.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizonaEx.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/ArizonaPacket.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/Models/ArizonaPacket220Models.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/Models/ArizonaPacket221Models.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/Parsing/ArizonaPacket220CefParsers.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/Parsing/ArizonaPacket221Parsers.cs`
+- `src/SF.Runtime/Networking/RakNet/Packets/Catalog/PacketParserCatalog.Arizona.cs`
 
 ## Текущее состояние исследований
 

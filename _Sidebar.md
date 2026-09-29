@@ -2,6 +2,8 @@
 
 **Start**
 - [Installation](Installation)
+- [External Plugins / Внешние плагины](External-Plugins)
+- [Architecture / Архитектура](Architecture-and-Compatibility)
 - [Module System](Module-System)
 - [Writing Modules](Writing-Modules)
 - [Module API](Module-API-Reference)
@@ -30,6 +32,8 @@
 
 **Старт**
 - [Установка](Установка)
+- [Внешние плагины](External-Plugins)
+- [Архитектура и совместимость](Architecture-and-Compatibility)
 - [Модули](Модульная-система)
 - [Написание](Написание-модулей)
 - [API](API-модулей)

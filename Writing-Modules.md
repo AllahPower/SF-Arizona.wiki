@@ -1,10 +1,21 @@
 # Writing Modules
 
+> [!NOTE]
+> The examples below are built-in Runtime modules using `SFModuleBase`, stored in `src/SF.Runtime/Modules/BuiltIn/` and registered in `Bootstrap/Program.cs`. External plugins implement `ISFModule`, use `Context.SF`, and reference only `SF.Abstractions`: see [External Plugins](External-Plugins).
+
 ## Minimal Module
 
 ```csharp
 using Microsoft.Extensions.Logging;
-using SFSharp;
+using SFSharp.Abstractions.Interop.RakNet;
+using SFSharp.Abstractions.Modules;
+using SFSharp.Abstractions.Modules.Lifecycle;
+using SFSharp.Abstractions.Ui;
+using SFSharp.Runtime;
+using SFSharp.Runtime.Modules;
+using SFSharp.Runtime.Network.RakNet;
+using SFSharp.Runtime.Network.RakNet.Arizona;
+using SFSharp.Runtime.Network.RakNet.Incoming;
 
 [SFModule("my-module", "MyModule", Description = "Does something useful", Order = 100)]
 public sealed class MyModule : SFModuleBase
@@ -15,7 +26,7 @@ public sealed class MyModule : SFModuleBase
 
         while (!cancellationToken.IsCancellationRequested)
         {
-            using (ModuleLoopScope _ = Context.TrackLoop("tick"))
+            using (IDisposable _ = Context.TrackLoop("tick"))
             {
                 Context.Heartbeat("running");
                 // Your work here
@@ -27,7 +38,7 @@ public sealed class MyModule : SFModuleBase
 }
 ```
 
-Register in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/Program.cs):
+Register in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Bootstrap/Program.cs):
 
 ```csharp
 container.RegisterModule<MyModule>();
@@ -40,7 +51,7 @@ container.RegisterModule<MyModule>();
 ```csharp
 while (!cancellationToken.IsCancellationRequested)
 {
-    using (ModuleLoopScope _ = Context.TrackLoop("poll"))
+    using (IDisposable _ = Context.TrackLoop("poll"))
     {
         // synchronous work
     }
@@ -117,22 +128,22 @@ private void OnAzVoiceData(IncomingPacketArgs args)
 ## Async Streams
 
 ```csharp
-await foreach (IncomingRpcArgs args in SF.Rpc.Stream(ERpcId.Chat, cancellationToken))
+await foreach (IncomingRpcPayload args in SF.Rpc.Stream(ERpcId.Chat, cancellationToken))
 {
     // handle chat RPC
 }
 
-await foreach (IncomingPacketArgs pkt in SF.Packets.StreamIncoming(EPacketId.PlayerSync, cancellationToken))
+await foreach (IncomingPacketPayload pkt in SF.Packets.StreamIncoming(EPacketId.PlayerSync, cancellationToken))
 {
     // handle raw packet
 }
 
-await foreach (IncomingArizonaPacketArgs pkt in SF.Arizona.StreamIncomingAZVoice(EAZVoice.CreateFullStream, cancellationToken))
+await foreach (IncomingArizonaPacketPayload pkt in SF.Arizona.StreamIncomingAZVoice(EAZVoice.CreateFullStream, cancellationToken))
 {
     // handle AZVoice control packet
 }
 
-await foreach (IncomingPacketArgs pkt in SF.Arizona.StreamIncomingAZVoiceData(cancellationToken))
+await foreach (IncomingPacketPayload pkt in SF.Arizona.StreamIncomingAZVoiceData(cancellationToken))
 {
     // handle raw incoming voice frame
 }
@@ -174,7 +185,7 @@ Context.UserData.WriteAllText("state.json", json);
 // assets next to gta_sa.exe: <GameDir>\SF\<moduleId>\
 byte[] blob = Context.Assets.ReadAllBytes("preset.bin");
 
-// typed JSON config (requires a source-generated JsonTypeInfo for AOT)
+// typed JSON config (the config contract takes a source-generated JsonTypeInfo)
 MyConfig cfg = Context.Config.Load(MyConfigContext.Default.MyConfig, static () => new MyConfig());
 Context.Config.Save(MyConfigContext.Default.MyConfig, cfg);
 ```

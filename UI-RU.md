@@ -1,8 +1,11 @@
 # UI (диалоги, ввод, TextDraw, меню)
 
+> [!NOTE]
+> Примеры с `SF`, нативными обёртками и `*Args` используют host API Runtime. Для внешнего плагина используйте `Context.SF` и контракты `SF.Abstractions`; методы и типы могут отличаться. Актуальные namespace и границы API: [архитектура и совместимость](Architecture-and-Compatibility). Примеры без зависимости от Runtime: [внешние плагины](External-Plugins).
+
 ## SF.Dialog
 
-[Исходник](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/UI/SFDialog.cs)
+[Исходник](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFDialog.cs)
 
 Async-обёртка над диалоговой системой SA-MP. Каждый метод возвращает `Task`, который завершается, когда игрок нажимает кнопку или диалог закрывают.
 
@@ -23,7 +26,7 @@ SFDialogButton button = await SF.Dialog.ShowMessage("Title", "Body text");
 
 ## SF.Keyboard
 
-[Исходник](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Input/SFKeyboard.cs)
+[Исходник](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFKeyboard.cs)
 
 ```csharp
 if (SF.Keyboard.IsKeyDown(VK.F5))

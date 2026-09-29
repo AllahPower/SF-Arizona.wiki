@@ -1,6 +1,9 @@
 # Game Pools (SF.Pools)
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Pools/SFGamePools.cs)
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/Pools/SFGamePools.cs)
 
 `SF.Pools` aggregates every SA-MP object pool exposed by the framework into a single entry point, plus net-game-level helpers. Prefer pool-specific entry points on `SF` itself (`SF.Players`, `SF.Vehicles`) where they exist - `SF.Pools.Actors`, `.Objects`, `.Pickups`, `.Menus`, `.GangZones`, `.Labels`, `.TextDraws` cover the rest.
 

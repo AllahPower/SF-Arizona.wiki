@@ -1,6 +1,6 @@
 # Module Storage: Config and Assets
 
-Each module gets three storage handles from `ModuleContext`:
+Each module gets three storage handles from `IModuleContext`:
 
 | Property | Backing store | Typical use |
 |---|---|---|
@@ -12,7 +12,7 @@ All three are lazy. They are not created on the filesystem until the module actu
 
 ## Paths
 
-Resolved by [`SFPaths`](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Core/SFPaths.cs) at startup from `Environment.ProcessPath`.
+Resolved by [`SFPaths`](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/SFPaths.cs) at startup from `Environment.ProcessPath`.
 
 | Root | Location | Purpose |
 |---|---|---|
@@ -68,7 +68,7 @@ Attempts to escape the module root (`..\..\etc`) throw `UnauthorizedAccessExcept
 
 Typed JSON config on top of `UserData`. Location: `<UserDataRoot>\<moduleId>\config.json`.
 
-NativeAOT rules apply: serialization needs a source-generated `JsonTypeInfo<T>`.
+The `IModuleConfig` API accepts `JsonTypeInfo<T>`; use source-generated metadata. This is a contract requirement, not a NativeAOT deployment requirement.
 
 ```csharp
 public sealed class MyConfig
@@ -103,6 +103,9 @@ Other members: `Exists`, `Location`, `Delete()`.
 
 ## Replacing storage from another module
 
+> [!NOTE]
+> Provider replacement is host-only Runtime configuration. `Context.SF.Modules` in an external plugin exposes the public catalog, not mutable storage settings. `SF.Modules.DefaultStorage` returns the active default provider, or `null` after it is replaced.
+
 `SF.Modules.Storage` exposes a mutable `IModuleStorageProvider`. A module can replace the provider wholesale or override a single module's storage before that module starts.
 
 ```csharp
@@ -110,7 +113,8 @@ public sealed class ConfigOverrideModule : SFModuleBase
 {
     protected override Task OnStartingAsync()
     {
-        DefaultModuleStorageProvider provider = SF.Modules.DefaultStorage;
+        DefaultModuleStorageProvider provider = SF.Modules.DefaultStorage
+            ?? throw new InvalidOperationException("The default provider is not active.");
         provider.OverrideConfig("my-module", new EncryptedConfig(...));
         provider.OverrideAssets("my-module", new ReadOnlyAssetBundle(...));
         return Task.CompletedTask;
@@ -128,7 +132,7 @@ To replace the entire provider:
 SF.Modules.Storage = new MyCustomStorageProvider();
 ```
 
-The default factory is reachable through `SF.Modules.DefaultStorage` even after replacement.
+If an override must keep using the original default provider after replacement, retain that provider explicitly before assigning `SF.Modules.Storage`.
 
 ## Cheat sheet
 

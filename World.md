@@ -1,8 +1,11 @@
 # World (Vehicles & Camera)
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 ## SF.Vehicles
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/World/SFVehicles.cs)
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/Pools/SFVehicles.cs)
 
 ```csharp
 int count = SF.Vehicles.Count;
@@ -32,7 +35,7 @@ SF.Vehicles.SetParams(vehicleId, isObjective: false, isLocked: true);
 
 ## SF.Camera
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/World/SFCamera.cs)
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/World/SFCamera.cs)
 
 Read-only snapshot of the game camera plus subscriptions to the SA-MP camera RPC stream.
 

@@ -1,6 +1,6 @@
 # API цветов
 
-[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/SFColor.cs)
+[Исходный код](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/SFColor.cs)
 
 ## SFColor
 

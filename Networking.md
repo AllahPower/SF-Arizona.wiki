@@ -1,31 +1,29 @@
 # Networking (SF.Network)
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 `SF.Network` is the managed RakNet façade. It lets modules send packets and RPCs through the real client and inject synthetic incoming traffic into the receive pipeline the same way `rakhook::emul_packet` / `emul_rpc` does.
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFNetwork.cs)
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFNetwork.cs)
 
 ## Sending packets
 
 ```csharp
-SF.Network.SendPacket(static (ref BitStreamWriter w) =>
-{
-    w.WriteUInt8((byte)EPacketId.PlayerSync);
-    w.WriteUInt16(playerId);
-    w.WriteFloat(x); w.WriteFloat(y); w.WriteFloat(z);
-});
+// packetBytes must contain a complete valid wire packet, including its id.
+bool sent = SF.Network.SendPacket(packetBytes);
 ```
 
 Overloads accept either a `BitStreamBuildAction` delegate or a raw `ReadOnlySpan<byte>`. The packet ID must be the first byte of the payload. Default priority/reliability matches the most common RakNet usage (`High` / `ReliableOrdered`).
 
 ```csharp
-ReadOnlySpan<byte> bytes = stackalloc byte[] { (byte)EPacketId.ClientCheck, 0x01, 0x02 };
-SF.Network.SendPacket(bytes, RakNetPacketPriority.Immediate, RakNetPacketReliability.Reliable);
+SF.Network.SendPacket(packetBytes, RakNetPacketPriority.Immediate, RakNetPacketReliability.Reliable);
 ```
 
 ## Sending RPCs
 
 ```csharp
-SF.Network.SendRpc(ERpcId.ChatCommand, static (ref BitStreamWriter w) =>
+SF.Network.SendRpc(ERpcId.ServerCommand, static (ref BitStreamWriter w) =>
 {
     w.WriteStringUInt32Length("/help");
 });
@@ -49,9 +47,14 @@ Synthetic packets are allocated through SA-MP's `AllocPacket`, written into the 
 ```csharp
 bool ok = SF.Network.SimulateIncomingPacket(static (ref BitStreamWriter w) =>
 {
-    w.WriteUInt8((byte)EPacketId.ArizonaCef);   // packet id
-    w.WriteUInt8(17);                           // sub-id
-    w.WriteUInt32(0);                           // payload...
+    byte[] code = System.Text.Encoding.UTF8.GetBytes("alert('hello');");
+    w.WriteUInt8((byte)EPacketId.ArizonaCef);
+    w.WriteUInt8((byte)EArizona.InjectCode);
+    w.WriteUInt32(0); // browserId
+    w.WriteUInt16(checked((ushort)code.Length));
+    w.WriteUInt8(0); // encodedFlag
+    w.WriteBytes(code);
+    w.WriteUInt32(0); // requestId
 });
 ```
 
@@ -97,6 +100,8 @@ Global filters (no explicit id) receive the transport id as the first argument, 
 Filters execute synchronously on the RakNet thread - keep them allocation-free and quick. Heavy work belongs in a regular subscription.
 
 ## BitStreamWriter
+
+The Runtime builder uses `SFSharp.Runtime.Network.RakNet.BitStreamWriter`. External plugins use `SFSharp.Abstractions.Interop.RakNet.BitStream.BitStreamWriter` and pass `writer.AsSpan()` to `Context.SF.Network`: `ISFNetwork` has no builder overloads. Strings default to Windows-1251; `InjectCode` JS is explicitly encoded as UTF-8 and written with `WriteBytes`.
 
 The writer is a `ref struct` aligned with the RakNet bitstream format used by SA-MP. It grows its backing array on demand and supports bit-level and byte-aligned writes.
 

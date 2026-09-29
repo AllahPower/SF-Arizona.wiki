@@ -4,7 +4,7 @@
 
 *C#-фреймворк, который поднимает всё игровое окружение SA-MP и GTA San Andreas в managed-код - пишите полноценные модификации через модульную систему и готовое API, а не через ручные патчи памяти*
 
-[![.NET](https://img.shields.io/badge/.NET_10-NativeAOT-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET_10-managed_runtime-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![Platform](https://img.shields.io/badge/platform-win--x86-blue)](https://github.com/AllahPower/SF-Arizona)
 [![SA-MP](https://img.shields.io/badge/SA--MP-0.3.7%20R3--1-orange)](#)
 [![SAMPFUNCS](https://img.shields.io/badge/SAMPFUNCS-v5.5.0-green)](https://www.blast.hk/threads/17/)
@@ -17,35 +17,45 @@
 
 ## О проекте
 
-**SF-Arizona** поднимает игровое окружение SA-MP и GTA San Andreas в высокоуровневый C#-API и превращает разработку модификаций в обычное прикладное программирование. Целевое окружение - **SA-MP 0.3.7 R3-1** поверх **Arizona RP**; сборка через NativeAOT даёт единый `SF.asi`, не требующий .NET runtime на машине пользователя.
+**SF-Arizona** поднимает игровое окружение SA-MP и GTA San Andreas в высокоуровневый C#-API и превращает разработку модификаций в обычное прикладное программирование. Целевое окружение - **SA-MP 0.3.7 R3-1** поверх **Arizona RP**; в актуальной реализации нативный `SF.asi` загружает `SF.Runtime.dll` через hostfxr. Для запуска требуется **ASP.NET Core Runtime .NET 10 x86**.
 
-Основная идея проста: вместо ASM-хуков и ручных патчей памяти вы пишете **модули** - обычные C#-классы в `src/Modules/`, где реализуете нужную игровую логику. Фреймворк берёт на себя всё остальное: хукает RakNet в обе стороны, мапит нативные пулы игроков, транспорта, объектов и прочих сущностей, отдаёт структурированные события и управляет жизненным циклом модулей.
+Основная идея проста: вместо ASM-хуков и ручных патчей памяти вы пишете **модули** - обычные C#-классы, где реализуете нужную игровую логику. Встроенные модули лежат в `src/SF.Runtime/Modules/BuiltIn/`, внешние плагины используют только `SF.Abstractions`; примеры находятся в `examples/`. Фреймворк берёт на себя всё остальное: хукает RakNet в обе стороны, мапит нативные пулы игроков, транспорта, объектов и прочих сущностей, отдаёт структурированные события и управляет жизненным циклом модулей.
+
+Основная ветка - [`main`](https://github.com/AllahPower/SF-Arizona/tree/main). Старая реализация сохранена в [`legacy/master-outdated`](https://github.com/AllahPower/SF-Arizona/tree/legacy/master-outdated) и больше не поддерживается.
 
 ### Что даёт фреймворк
 
 - **Игровое окружение в C#** - players, vehicles, objects, dialogs, chat и остальные сущности SA-MP доступны как типизированные безопасные обёртки прямо из модуля
 - **Сетевой слой** - перехват и декодирование всех RPC и пакетов в обе стороны, включая кастомные пакеты Arizona (ID 220/221), с zero-allocation `BitStreamReader`
-- **Module-first архитектура** - всё, что пишет пользователь, живёт в `src/Modules/`: модуль - самодостаточный класс с полным доступом к игровому API, сетевым событиям, нативным пулам, чат-командам и фоновым потокам
+- **Module-first архитектура** - встроенные и внешние модули используют игровые контракты, сетевые события, чат-команды и управляемый жизненный цикл
 - **Инструменты разработчика** - встроенный web-дебаггер трафика, structured logging, телеметрия, in-game дашборд `/sfs`
-- **Single-file delivery** - один нативный DLL без внешних зависимостей благодаря .NET 10 NativeAOT
+- **Managed delivery** - архив с нативным загрузчиком, managed-сборками и статическими ассетами; .NET runtime устанавливается отдельно
 
 ## Быстрый старт
 
-```csharp
-using SFSharp;
+Внешний плагин реализует `ISFModule` и получает игровой API через `Context.SF`:
 
-[SFModule("hello", "Hello", Order = 100)]
-public sealed class HelloModule : SFModuleBase
+```csharp
+using SFSharp.Abstractions.Modules;
+using SFSharp.Abstractions.Modules.Lifecycle;
+
+[SFModule("hello", "Hello", ExecutionModel = ModuleExecutionModel.MainThread)]
+public sealed class HelloModule : ISFModule
 {
-    protected override async Task ExecuteAsync(CancellationToken ct)
+    private IModuleContext Context => ((ISFModule)this).Context;
+
+    public async Task ExecuteAsync(CancellationToken ct)
     {
-        Context.RegisterChatCommand("hello", _ => SF.Chat.Add("world"));
+        using IDisposable command = Context.RegisterChatCommand(
+            "hello", _ => Context.SF.Chat.Add("world"));
         await Task.Delay(Timeout.Infinite, ct);
     }
 }
 ```
 
-Зарегистрируйте модуль в `src/Modules/Program.cs` через `container.RegisterModule<HelloModule>()` и соберите `dotnet publish -c Release`. Итог - `SF.asi` рядом с `samp.dll`.
+Добавьте `module.json` и скопируйте сборку в `<GameDir>/SF/modules/<plugin-folder>/`. Пошаговый пример: [внешние плагины](External-Plugins). Встроенные модули регистрируются в `src/SF.Runtime/Bootstrap/Program.cs`.
+
+Сборка и упаковка: `./scripts/build.ps1`, затем `./scripts/package.ps1`. Результат - ZIP-архив в `artifacts/releases/`, а не одиночный ASI-файл.
 
 ## Навигация
 
@@ -57,6 +67,8 @@ public sealed class HelloModule : SFModuleBase
 
 **Getting started**
 - [Installation](Installation)
+- [External Plugins / Внешние плагины](External-Plugins)
+- [Architecture and Namespaces](Architecture-and-Compatibility)
 - [Module System Overview](Module-System)
 - [Writing Modules](Writing-Modules)
 - [Module API Reference](Module-API-Reference)
@@ -85,6 +97,8 @@ public sealed class HelloModule : SFModuleBase
 
 **С чего начать**
 - [Установка](Установка)
+- [Внешние плагины](External-Plugins)
+- [Архитектура и пространства имён](Architecture-and-Compatibility)
 - [Модульная система](Модульная-система)
 - [Написание модулей](Написание-модулей)
 - [API модулей](API-модулей)
@@ -126,7 +140,8 @@ public sealed class HelloModule : SFModuleBase
 - GTA San Andreas 1.0 US
 - SA-MP 0.3.7 R3-1
 - SAMPFUNCS v5.5.0 rel.22
-- .NET 10 SDK (для сборки)
+- ASP.NET Core Runtime .NET 10 **x86** (для запуска; x64 недостаточно)
+- Стабильный .NET 10 SDK из `global.json`, PowerShell 7 и Visual Studio 2026 C++ tools v145 (для сборки)
 
 > [!NOTE]
-> Клиент-версия важна - смещения в `src/Interop/Offsets/SampOffsets.cs` привязаны к конкретному билду SA-MP.
+> Клиент-версия важна - смещения в `src/SF.Runtime/Interop/Offsets/SampOffsets.cs` привязаны к конкретному билду SA-MP.

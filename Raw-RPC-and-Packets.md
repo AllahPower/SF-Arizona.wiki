@@ -1,5 +1,8 @@
 # Working with Raw RPC and Packets
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 ## When to use the raw API
 
 Use this layer when:
@@ -14,12 +17,17 @@ If a parser already exists and you only need a typed payload, `SF.Events` is usu
 
 Source:
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpc.cs`
 
 ### Subscribe to an incoming RPC by enum
 
 ```csharp
-using SFSharp;
+using SFSharp.Abstractions.Interop.RakNet;
+using SFSharp.Runtime;
+using SFSharp.Runtime.Network.RakNet;
+using SFSharp.Runtime.Network.RakNet.Arizona;
+using SFSharp.Runtime.Network.RakNet.Incoming;
+using SFSharp.Runtime.Network.RakNet.Rpc;
 
 using IDisposable sub = SF.Rpc.Subscribe(ERpcId.ShowDialog, args =>
 {
@@ -64,16 +72,16 @@ using IDisposable sub = SF.Packets.SubscribeIncoming(EPacketId.PlayerSync, args 
 {
     BitStreamReader reader = args.CreateReader();
     byte packetId = reader.ReadUInt8();
-    byte leftRight = reader.ReadUInt8();
-
-    SF.Chat.Add($"player sync packet={packetId} lr={leftRight}");
+    SF.Chat.Add($"player sync packet={packetId} payloadBits={reader.RemainingBits}");
 });
 ```
 
 ### Subscribe to an outgoing packet
 
+Incoming and outgoing sync payloads differ. Do not read incoming onfoot sync as an outgoing raw struct; use the typed parser for its compressed layout.
+
 ```csharp
-using IDisposable sub = SF.Packets.SubscribeOutgoing(EPacketId.StatsSync, args =>
+using IDisposable sub = SF.Packets.SubscribeOutgoing(EPacketId.StatsUpdate, args =>
 {
     BitStreamReader reader = args.CreateReader();
     byte packetId = reader.ReadUInt8();
@@ -104,7 +112,7 @@ using IDisposable sub = SF.Packets.SubscribeIncoming(EPacketId.ArizonaCef, args 
 ### Use `SF.Arizona`
 
 ```csharp
-using IDisposable sub220 = SF.Arizona.SubscribeIncoming(EArizona.TextDrawPositionUpdate, args =>
+using IDisposable sub220 = SF.Arizona.SubscribeIncoming(EArizona.TranslateObservedTextDrawPosition, args =>
 {
     BitStreamReader reader = args.CreateReader();
     ushort textdrawId = reader.ReadUInt16();

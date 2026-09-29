@@ -1,5 +1,8 @@
 # AZVoice
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 ## What AZVoice is
 
 `EPacketId.AZVoice` is packet `252`.
@@ -29,9 +32,11 @@ RakClient::Send -> OutgoingPacketHook -> OutgoingPacketManager -> SF.Arizona.Sub
 ### Control packets
 
 ```csharp
-using SFSharp;
+using SFSharp.Abstractions.Interop.RakNet;
+using SFSharp.Runtime;
+using SFSharp.Runtime.Network.RakNet;
 
-RpcSubscription sub = SF.Arizona.SubscribeIncomingAZVoice(EAZVoice.CreateFullStream, args =>
+using IDisposable sub = SF.Arizona.SubscribeIncomingAZVoice(EAZVoice.CreateFullStream, args =>
 {
     BitStreamReader reader = args.CreateReader();
     // reader starts at packet payload
@@ -41,7 +46,7 @@ RpcSubscription sub = SF.Arizona.SubscribeIncomingAZVoice(EAZVoice.CreateFullStr
 ### Raw incoming voice frames
 
 ```csharp
-RpcSubscription sub = SF.Arizona.SubscribeIncomingAZVoiceData(args =>
+using IDisposable sub = SF.Arizona.SubscribeIncomingAZVoiceData(args =>
 {
     BitStreamReader reader = args.CreateReader();
     // raw packet 252 voice payload
@@ -51,7 +56,7 @@ RpcSubscription sub = SF.Arizona.SubscribeIncomingAZVoiceData(args =>
 ### Raw outgoing voice frames
 
 ```csharp
-RpcSubscription sub = SF.Arizona.SubscribeOutgoingAZVoiceData(args =>
+using IDisposable sub = SF.Arizona.SubscribeOutgoingAZVoiceData(args =>
 {
     BitStreamReader reader = args.CreateReader();
     // outgoing microphone payload
@@ -72,14 +77,14 @@ Instead it uses:
 
 ## Relevant source files
 
-- `src/SF/SFArizonaPackets.cs`
-- `src/Interop/RakNet/Arizona/AZVoice/AZVoiceTransport.cs`
-- `src/Interop/RakNet/Arizona/AZVoice/Incoming/IncomingAZVoiceControlManager.cs`
-- `src/Interop/RakNet/Arizona/AZVoice/Incoming/IncomingAZVoiceDataManager.cs`
-- `src/Interop/RakNet/Hooks/AZVoice/IncomingAZVoicePacketHook.cs`
-- `src/Interop/RakNet/Hooks/AZVoice/IncomingAZVoiceRpcHook.cs`
-- `src/Modules/DebugWeb/DebugModule.cs`
-- `src/Interop/RakNet/Arizona/Enum/EAZVoice.cs`
+- `src/SF.Runtime/Networking/SFArizonaPackets.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/AZVoice/AZVoiceTransport.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/AZVoice/Incoming/IncomingAZVoiceControlManager.cs`
+- `src/SF.Runtime/Networking/RakNet/Arizona/AZVoice/Incoming/IncomingAZVoiceDataManager.cs`
+- `src/SF.Runtime/Interop/RakNet/Hooks/AZVoice/IncomingAZVoicePacketHook.cs`
+- `src/SF.Runtime/Interop/RakNet/Hooks/AZVoice/IncomingAZVoiceRpcHook.cs`
+- `src/SF.Runtime/Diagnostics/DebugWeb/DebugModule.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EAZVoice.cs`
 
 ## When to use `SF.Packets`
 

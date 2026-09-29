@@ -1,15 +1,15 @@
 # Module System Overview
 
-The module system provides a structured runtime for building features as isolated, manageable units. Each module has metadata, lifecycle management, telemetry, and a management UI via `/sfs`.
+The module system provides a structured runtime for building features as isolated, manageable units. Each module has metadata, lifecycle management, telemetry, and a management UI via `/sfs`. Built-ins use `SFModuleBase`; external plugins implement `ISFModule` from `SF.Abstractions` and are discovered from `SF/modules/*/module.json`. See [External Plugins](External-Plugins).
 
 ## Core Concepts
 
 ### Module = Class + Attribute + Registration
 
 A module is a class that:
-1. Inherits [`SFModuleBase`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/SFModuleRuntime.cs)
+1. Implements `ISFModule`; built-ins can inherit [`SFModuleBase`](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/SFModuleBase.cs)
 2. Has an `[SFModule]` attribute with metadata
-3. Is registered in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/Program.cs) via `container.RegisterModule<T>()`
+3. A built-in is registered in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Bootstrap/Program.cs) via `container.RegisterModule<T>()`
 
 ### Execution Models
 
@@ -57,7 +57,7 @@ context.Dispose()          // All registered disposables released
 
 ## Registration
 
-Modules are registered in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/Program.cs):
+Built-in modules are registered in [`Program.cs`](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Bootstrap/Program.cs):
 
 ```csharp
 var container = new SFModuleContainer();
@@ -68,7 +68,7 @@ container.RegisterModule<NodShaker>();
 await container.Run();
 ```
 
-Modules are sorted by `Order` (ascending), then `DisplayName` (alphabetical).
+Declared `Dependencies` must be registered and running before a module can start. Among eligible modules, `Order` (ascending), then `DisplayName` (alphabetical) determine startup order. Stop, restart and plugin unload are blocked when they would remove a provider required by running dependents.
 
 ## Management Commands
 
@@ -80,6 +80,10 @@ Modules are sorted by `Order` (ascending), then `DisplayName` (alphabetical).
 | `/sfs start <id>` | Start a stopped module |
 | `/sfs stop <id>` | Stop a running module |
 | `/sfs restart <id>` | Restart a module |
+| `/sfs plugins` | List loaded plugins |
+| `/sfs plugin-load <id\|path>` | Load a plugin by id or manifest path |
+| `/sfs plugin-unload <id>` | Unload a plugin and its modules |
+| `/sfs plugin-reload <id>` | Unload and load a plugin again |
 
 Module can be resolved by id, display name, or partial match.
 

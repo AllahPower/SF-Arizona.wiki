@@ -1,5 +1,8 @@
 # Working with SFEvents
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 ## When to use `SF.Events`
 
 Use this layer when a parser already exists and you want a typed payload instead of manual `BitStreamReader` code.
@@ -13,12 +16,12 @@ It is a good default for gameplay modules because it:
 
 ## Main source files
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.ParsedRpc.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.ParsedPackets.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/Core/ModuleContextEventExtensions.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFRpcParsers.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFPacketParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedPackets.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/Hosting/ModuleContextEventExtensions.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpcParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFPacketParsers.cs`
 
 ## Subscribe to RPC
 

@@ -1,6 +1,9 @@
 # Chat (SF.Chat & SF.ArizonaChat)
 
-[SFChat source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Chat/SFChat.cs) · [SFArizonaChat source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Chat/SFArizonaChat.cs)
+> [!NOTE]
+> `SF.Chat` is the host Runtime API. External plugins use `Context.SF.Chat` with `StreamEntries` and `StreamServerEntries`. `GetHistory`, `AddDirect` and `StreamLocalChatEntries` are not members of `ISFChat`. `ChatEntry` and `ServerChatEntry` are in `SFSharp.Abstractions.Ui`.
+
+[SFChat source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFChat.cs) · [SFArizonaChat source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFArizonaChat.cs)
 
 ## Writing to chat
 
@@ -10,7 +13,7 @@ SF.Chat.Add(SFColors.Cyan.Apply("Coloured message"));
 SF.Chat.Add("Prefixed line", textColor: 0xFFAAAAAA, prefix: "[MyMod]", prefixColor: 0xFF00FFFF);
 ```
 
-`Add` routes through the native `CChat::AddChatMessage` path (with prefix) or `CChat::AddMessage` (without), matching the behavior of chatlua-style plugins. `AddDirect` exposes the lower-level `CChat::AddEntry` with an explicit `EntryType`.
+`Add` calls `CChat.AddEntry` with `EntryType.Debug`, preserving the prefix and ARGB colors. `AddDirect` and `GetHistory` are obsolete host-only compatibility APIs; prefer the regular add and stream methods.
 
 ## Sending as the local player
 
@@ -47,7 +50,7 @@ The callback receives the argument string (everything after `/mycmd `) or `null`
 ```csharp
 await foreach (ChatEntry entry in SF.Chat.StreamChatEntries(token))
 {
-    // every entry added to the native chat window
+    // server-originated chat entries, without the ServerChatEntry wrapper
 }
 
 await foreach (ChatEntry entry in SF.Chat.StreamLocalChatEntries(token))
@@ -61,7 +64,7 @@ await foreach (ServerChatEntry entry in SF.Chat.StreamServerChatEntries(token))
 }
 ```
 
-`ServerChatEntry.Kind` distinguishes `ClientMessage`, `Chat`, `PlayerChat`. Use it when you need to react to chat coming from a specific RPC channel rather than the merged chat window.
+`ServerChatEntry.Kind` distinguishes `ClientMessage` and `Chat`. Use it when you need to react to chat coming from a specific RPC channel rather than the merged chat window.
 
 ## Arizona chat rooms (SF.ArizonaChat)
 

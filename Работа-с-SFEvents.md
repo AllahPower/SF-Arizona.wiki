@@ -1,5 +1,8 @@
 # Работа с SFEvents
 
+> [!NOTE]
+> Примеры с `SF`, нативными обёртками и `*Args` используют host API Runtime. Для внешнего плагина используйте `Context.SF` и контракты `SF.Abstractions`; методы и типы могут отличаться. Актуальные namespace и границы API: [архитектура и совместимость](Architecture-and-Compatibility). Примеры без зависимости от Runtime: [внешние плагины](External-Plugins).
+
 ## Когда использовать `SF.Events`
 
 Этот слой нужен, когда parser уже существует и ты хочешь работать с типом, а не с `BitStreamReader`.
@@ -13,12 +16,12 @@
 
 ## Основные файлы
 
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.ParsedRpc.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Events/SFEvents.ParsedPackets.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/Modules/Core/ModuleContextEventExtensions.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFRpcParsers.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Networking/SFPacketParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedRpc.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedPackets.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/Hosting/ModuleContextEventExtensions.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpcParsers.cs`
+- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFPacketParsers.cs`
 
 ## Подписка на RPC
 

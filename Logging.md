@@ -4,8 +4,8 @@
 
 SF-Arizona uses a two-layer logging system:
 
-1. **SFLog** - low-level background file writer ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLog.cs))
-2. **SFLoggerProvider** - `ILoggerProvider` bridge for modules ([source](https://github.com/AllahPower/SF-Arizona/blob/master/src/Diagnostics/SFLoggerProvider.cs))
+1. **SFLog** - low-level background file writer ([source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Diagnostics/SFLog.cs))
+2. **SFLoggerProvider** - `ILoggerProvider` bridge for modules ([source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Diagnostics/SFLoggerProvider.cs))
 
 All log entries are written to `sf_arz.log` next to `gta_sa.exe` via a dedicated background thread, ensuring zero blocking on the game thread.
 
@@ -46,7 +46,7 @@ Only `Information` and above are logged by default.
 ```csharp
 using Microsoft.Extensions.Logging;
 
-// Available via protected property Log in SFModuleBase:
+// Built-ins expose protected Log; external ISFModule classes can use Context.Log:
 Log.LogInformation("Module started");
 Log.LogWarning("Something unexpected: {Detail}", detail);
 Log.LogError(exception, "Failed to process packet");
@@ -61,7 +61,7 @@ Override `CreateLogger` in your module to use Serilog, NLog, or any `ILoggerProv
 [SFModule("my-module", "MyModule")]
 public class MyModule : SFModuleBase
 {
-    protected override ILogger CreateLogger(ModuleContext context)
+    protected override ILogger CreateLogger(IModuleContext context)
     {
         // Example with Serilog:
         var serilogLogger = new LoggerConfiguration()

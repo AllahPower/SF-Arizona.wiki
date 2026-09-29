@@ -1,8 +1,11 @@
 # UI (Dialogs, Input, TextDraws, Menus)
 
+> [!NOTE]
+> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+
 ## SF.Dialog
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/UI/SFDialog.cs)
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFDialog.cs)
 
 Async-friendly wrapper over SA-MP's dialog system. Every method returns a `Task` that completes when the player clicks a button or the dialog is closed.
 
@@ -23,7 +26,7 @@ Dialogs are serialized - a new dialog waits until the previous one is dismissed,
 
 ## SF.Keyboard
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/master/src/SF/Input/SFKeyboard.cs)
+[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFKeyboard.cs)
 
 ```csharp
 if (SF.Keyboard.IsKeyDown(VK.F5))

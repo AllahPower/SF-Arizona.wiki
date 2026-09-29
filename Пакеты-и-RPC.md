@@ -42,20 +42,20 @@ AZVoice outgoing voice:    RakClient::Send -> OutgoingPacketHook -> main-thread 
 
 Enum и parser catalog лежат здесь:
 
-- `src/Interop/RakNet/Packets/Enum/EPacketId.cs`
-- `src/Interop/RakNet/Rpc/ERpcId.cs`
-- `src/Interop/RakNet/Arizona/Enum/EArizona.cs`
-- `src/Interop/RakNet/Arizona/Enum/EArizonaEx.cs`
-- `src/Interop/RakNet/Arizona/Enum/EAZVoice.cs`
-- `src/Interop/RakNet/Rpc/Parsing/RpcParserCatalog.cs`
-- `src/Interop/RakNet/Packets/Parsing/PacketParserCatalog.cs`
+- `src/SF.Abstractions/Interop/RakNet/Packets/Enum/EPacketId.cs`
+- `src/SF.Abstractions/Interop/RakNet/Packets/Enum/ERpcId.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizona.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizonaEx.cs`
+- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EAZVoice.cs`
+- `src/SF.Runtime/Networking/RakNet/Rpc/Parsing/RpcParserCatalog.cs`
+- `src/SF.Runtime/Networking/RakNet/Packets/Catalog/PacketParserCatalog.cs`
 
 ## Полезные исходники
 
-- `src/SF/Networking/SFRpc.cs`
-- `src/SF/Networking/SFRpcParsers.cs`
-- `src/SF/Networking/SFPacketParsers.cs`
-- `src/SF/Events/SFEvents.cs`
-- `src/SF/Events/SFEvents.ParsedRpc.cs`
-- `src/SF/Events/SFEvents.ParsedPackets.cs`
-- `src/Modules/Core/ModuleContextEventExtensions.cs`
+- `src/SF.Runtime/Networking/SFRpc.cs`
+- `src/SF.Runtime/Networking/SFRpcParsers.cs`
+- `src/SF.Runtime/Networking/SFPacketParsers.cs`
+- `src/SF.Runtime/Events/SFEvents.cs`
+- `src/SF.Runtime/Events/SFEvents.ParsedRpc.cs`
+- `src/SF.Runtime/Events/SFEvents.ParsedPackets.cs`
+- `src/SF.Runtime/Modules/Hosting/ModuleContextEventExtensions.cs`
