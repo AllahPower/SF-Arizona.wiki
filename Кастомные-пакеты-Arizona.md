@@ -1,138 +1,23 @@
-# Кастомные пакеты Arizona
+Arizona packet layouts, enums, CEF, linked chat и native adapters вынесены из SF-Arizona в отдельный ArizonaSDK. Установка ядра сама по себе не устанавливает эти возможности. Статического SF.Arizona и Arizona enum в core Abstractions больше нет.
 
-## Обзор
+## Почему разделено
 
-Arizona RP использует несколько семейств кастомных пакетов поверх стандартного SA-MP и RakNet трафика.
+Ядро обслуживает стандартный SA-MP и отдаёт raw сообщения неизвестных numeric IDs. Клиентская модификация сама определяет sub-ID layout, текстовую кодировку, модели и точки дополнительного native capture. Такой код не должен попадать в стандартные RakNet enum или GTA world API.
 
-На данный момент в проекте наиболее важны:
+Для конкретного расширения нужны его комплект библиотек и manifest-зависимости. Не копируйте исходники ArizonaSDK в ядро или в свой plugin. Если SDK недоступен публично, по этой wiki нельзя обещать его установку из публичного NuGet. Руководствуйтесь поставкой самого расширения.
 
-- `220` -> Arizona220
-- `221` -> Arizona221
-- `252` -> AZVoice
+## Что остаётся доступным в core
 
-Эта страница даёт короткую техническую сводку по уже выполненному реверсу, который отражён в коде.
+Пакет с неизвестным ID можно наблюдать через Samp.Packets, отправить/эмулировать через Samp.Network и сохранить как raw bytes. Но core не знает, какая длина у sub-ID, где начинается строка и означает ли одно и то же число одинаковый формат в обоих направлениях.
 
-## Пакет 220
+Для структурированного отображения extension регистрирует decoder и metadata. Для отдельной native-границы - observation source с явным именем. DebugWeb выводит соответствующие категории из этих регистраций. Без расширения raw кадр не обязан иметь CEF-вкладку или декодированный payload.
 
-`220` это основной Arizona custom transport с `uint8 subId`.
+## Разбор CEF и linked chat
 
-В проекте он представлен через:
+CEF-команда, browser event и linked-chat segment - разные форматы. Массив сегментов нужно раскрывать по реальным runtime types/fields, а не показывать только record.ToString с именем массива. DebugWeb поддерживает такое дерево и исходный hex независимо от успеха parser.
 
-- `EPacketId.ArizonaCef`
-- `EArizona`
-- `ArizonaPacket220Models.cs`
-- `ArizonaPacket220CefParsers.cs`
+Не исправляйте mojibake глобальной заменой кодировки в BitStreamWriter. Стандартные SA-MP строки используют CP1251; конкретный CEF формат может требовать UTF-8. Длина относится к wire bytes, а не string.Length. Неверный length-prefix может повредить дальнейший parse независимо от кодировки.
 
-### Что уже известно
+Входящий packet hook core стоит до outer-wrapper consumption. Но приватный callback внутри стороннего ASI всё равно может требовать отдельный source. Нельзя обещать захват чужих исходящих private packets, которых сервер этому клиенту не пересылает.
 
-Сейчас уже подтверждена и описана заметная часть `220` пакетов:
-
-- CEF и browser пакеты из `vorbisFile.dll`
-- core gameplay и UI пакеты из `core.asi`
-- различные utility packet path для маршрутов, транспорта, порталов, иконок и интерфейса
-
-### Подтверждённая transport shape
-
-```text
-packet 220 -> u8 subId -> payload
-```
-
-### Подтверждённые модули-источники
-
-- `vorbisFile.dll`
-- `core.asi`
-
-### Примечание
-
-Не все `220` пакеты относятся к одной подсистеме.
-
-Часть транспорта связана с браузером, часть относится к core gameplay logic, а часть обрабатывается отдельными listener-модулями Arizona.
-
-## Пакет 221
-
-`221` это расширенный Arizona custom transport с `uint16 subId`.
-
-В проекте он представлен через:
-
-- `EPacketId.ArizonaCefEx`
-- `EArizonaEx`
-- `ArizonaPacket221Models.cs`
-- `ArizonaPacket221Parsers.cs`
-
-### Что уже известно
-
-`221` используется бот и ped подсистемой, реализованной в `libcef.asi`, который по факту работает как `libPED` модуль.
-
-Реверсинг подтвердил значительную часть таблицы `221` subId и многих их payload layout.
-
-Уже покрыты группы:
-
-- создание и удаление ped в мире
-- bot sync пакеты
-- движение ботов и состояние в транспорте
-- внешний вид и состояние ped
-- операции с attached object
-- анимации и combat related packet path
-
-### Подтверждённая transport shape
-
-```text
-packet 221 -> u16 subId -> payload
-```
-
-### Подтверждённый модуль-источник
-
-- `libcef.asi` как `libPED`
-
-### Примечание
-
-Большая часть работы по `221` делалась от dispatcher вниз:
-
-1. найти внешний packet dispatcher
-2. найти внутреннюю маршрутизацию по subId
-3. определить каждый `ReadFromBitStream` path
-4. перенести payload layout в C# record и parser
-
-Часть полей в коде намеренно оставлена нейтральной, если wire format уже подтверждён, но игровая семантика ещё не доказана.
-
-## Пакет 252
-
-`252` это AZVoice.
-
-Он описан отдельно на странице [AZVoice](AZVoice-RU).
-
-## Зачем это нужно
-
-Цель этой работы не только в том, чтобы назвать пакеты.
-
-Главная задача это точно повторить реальный wire format настолько, чтобы:
-
-- packet parser не падал на реальном трафике
-- веб-дебаггер показывал правильный тип пакета
-- модульный API мог подписываться на эти пакеты без эвристик
-- дальнейший реверсинг продолжался от чистой и понятной базы
-
-## Где смотреть в коде
-
-Основные файлы:
-
-- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizona.cs`
-- `src/SF.Abstractions/Interop/RakNet/Arizona/Enum/EArizonaEx.cs`
-- `src/SF.Runtime/Networking/RakNet/Arizona/ArizonaPacket.cs`
-- `src/SF.Runtime/Networking/RakNet/Arizona/Models/ArizonaPacket220Models.cs`
-- `src/SF.Runtime/Networking/RakNet/Arizona/Models/ArizonaPacket221Models.cs`
-- `src/SF.Runtime/Networking/RakNet/Arizona/Parsing/ArizonaPacket220CefParsers.cs`
-- `src/SF.Runtime/Networking/RakNet/Arizona/Parsing/ArizonaPacket221Parsers.cs`
-- `src/SF.Runtime/Networking/RakNet/Packets/Catalog/PacketParserCatalog.Arizona.cs`
-
-## Текущее состояние исследований
-
-Проект уже содержит заметный объём подтверждённой работы по `220` и `221`.
-
-При этом реверсинг всё ещё продолжается.
-
-Это означает следующее:
-
-- подтверждённые названия и layout важнее догадок
-- неизвестные поля могут оставаться нейтральными до подтверждения
-- комментарии к пакетам должны отражать уровень уверенности, а не предположения
+См. [расширения сети](Расширения-сети), [DebugWeb](DebugWeb), [BitStream](BitStream). Публичные точки интеграции: [ISFPacketParsers](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Network/ISFPacketParsers.cs), [observation API](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Network/SFPacketObservation.cs). Прежние пути src/SF.Runtime/Diagnostics/DebugWeb и встроенные Arizona parsers не являются актуальным справочником.

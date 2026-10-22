@@ -1,147 +1,38 @@
-<div align="center">
+SF-Arizona - managed-ядро для модулей GTA San Andreas и SA-MP. Нативный загрузчик `SF.asi` запускает .NET через hostfxr, а модули получают API через `IModuleContext`. Несмотря на название проекта, Arizona RP и SAMPFUNCS для работы ядра не требуются.
 
-# SF-Arizona
+Wiki описывает актуальное состояние поддерживаемой ветки [main](https://github.com/AllahPower/SF-Arizona/tree/main). Версия установленного ядра видна в `/sfd` и логах. Для конкретной сборки проверяйте также её исходный commit: страницы wiki обновляются независимо от DLL.
 
-*C#-фреймворк, который поднимает всё игровое окружение SA-MP и GTA San Andreas в managed-код - пишите полноценные модификации через модульную систему и готовое API, а не через ручные патчи памяти*
+## С чего начать
 
-[![.NET](https://img.shields.io/badge/.NET_10-managed_runtime-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![Platform](https://img.shields.io/badge/platform-win--x86-blue)](https://github.com/AllahPower/SF-Arizona)
-[![SA-MP](https://img.shields.io/badge/SA--MP-0.3.7%20R3--1-orange)](#)
-[![SAMPFUNCS](https://img.shields.io/badge/SAMPFUNCS-v5.5.0-green)](https://www.blast.hk/threads/17/)
+Для установки готового мода достаточно [инструкции по установке](Установка). Для собственного C#-плагина начните с [создания проекта](Написание-модулей), затем прочитайте про [manifest и зависимости](External-Plugins) и [время жизни модуля](Модульная-система).
 
-[Установка](Установка) · [Модули](Написание-модулей) · [Сеть](Сеть) · [Исходники](https://github.com/AllahPower/SF-Arizona)
+Для запуска нужны GTA SA 1.0 US, распознанный клиент SA-MP и ASP.NET Core Runtime .NET 10 x86. Для разработки C#-плагина нужен .NET 10 SDK. C++-инструменты требуются для сборки нативного загрузчика; Node.js - для сборки DebugWeb, но не для запуска готового плагина.
 
-</div>
+## Как устроен API
 
----
+`context.SF.Gta` работает с сущностями, камерой, игровым временем и загруженной коллизией GTA. `context.SF.Samp` предоставляет чат, диалоги, серверные пулы, сопоставление ID, сеть и события клиента. `MainThread`, `Keyboard`, `Loading` и `Modules` находятся на корневом `ISF`.
 
-## О проекте
-
-**SF-Arizona** поднимает игровое окружение SA-MP и GTA San Andreas в высокоуровневый C#-API и превращает разработку модификаций в обычное прикладное программирование. Целевое окружение - **SA-MP 0.3.7 R3-1** поверх **Arizona RP**; в актуальной реализации нативный `SF.asi` загружает `SF.Runtime.dll` через hostfxr. Для запуска требуется **ASP.NET Core Runtime .NET 10 x86**.
-
-Основная идея проста: вместо ASM-хуков и ручных патчей памяти вы пишете **модули** - обычные C#-классы, где реализуете нужную игровую логику. Встроенные модули лежат в `src/SF.Runtime/Modules/BuiltIn/`, внешние плагины используют только `SF.Abstractions`; примеры находятся в `examples/`. Фреймворк берёт на себя всё остальное: хукает RakNet в обе стороны, мапит нативные пулы игроков, транспорта, объектов и прочих сущностей, отдаёт структурированные события и управляет жизненным циклом модулей.
-
-Основная ветка - [`main`](https://github.com/AllahPower/SF-Arizona/tree/main). Старая реализация сохранена в [`legacy/master-outdated`](https://github.com/AllahPower/SF-Arizona/tree/legacy/master-outdated) и больше не поддерживается.
-
-### Что даёт фреймворк
-
-- **Игровое окружение в C#** - players, vehicles, objects, dialogs, chat и остальные сущности SA-MP доступны как типизированные безопасные обёртки прямо из модуля
-- **Сетевой слой** - перехват и декодирование всех RPC и пакетов в обе стороны, включая кастомные пакеты Arizona (ID 220/221), с zero-allocation `BitStreamReader`
-- **Module-first архитектура** - встроенные и внешние модули используют игровые контракты, сетевые события, чат-команды и управляемый жизненный цикл
-- **Инструменты разработчика** - встроенный web-дебаггер трафика, structured logging, телеметрия, in-game дашборд `/sfs`
-- **Managed delivery** - архив с нативным загрузчиком, managed-сборками и статическими ассетами; .NET runtime устанавливается отдельно
-
-## Быстрый старт
-
-Внешний плагин реализует `ISFModule` и получает игровой API через `Context.SF`:
-
-```csharp
-using SFSharp.Abstractions.Modules;
-using SFSharp.Abstractions.Modules.Lifecycle;
-
-[SFModule("hello", "Hello", ExecutionModel = ModuleExecutionModel.MainThread)]
-public sealed class HelloModule : ISFModule
-{
-    private IModuleContext Context => ((ISFModule)this).Context;
-
-    public async Task ExecuteAsync(CancellationToken ct)
-    {
-        using IDisposable command = Context.RegisterChatCommand(
-            "hello", _ => Context.SF.Chat.Add("world"));
-        await Task.Delay(Timeout.Infinite, ct);
-    }
-}
-```
-
-Добавьте `module.json` и скопируйте сборку в `<GameDir>/SF/modules/<plugin-folder>/`. Пошаговый пример: [внешние плагины](External-Plugins). Встроенные модули регистрируются в `src/SF.Runtime/Bootstrap/Program.cs`.
-
-Сборка и упаковка: `./scripts/build.ps1`, затем `./scripts/package.ps1`. Результат - ZIP-архив в `artifacts/releases/`, а не одиночный ASI-файл.
-
-## Навигация
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-### English
-
-**Getting started**
-- [Installation](Installation)
-- [External Plugins / Внешние плагины](External-Plugins)
-- [Architecture and Namespaces](Architecture-and-Compatibility)
-- [Module System Overview](Module-System)
-- [Writing Modules](Writing-Modules)
-- [Module API Reference](Module-API-Reference)
-- [Logging](Logging)
-
-**High-level APIs**
-- [Networking (SF.Network)](Networking)
-- [Chat (SF.Chat & SF.ArizonaChat)](Chat)
-- [Players (SF.Players)](Players)
-- [World - Vehicles & Camera](World)
-- [Game Pools (SF.Pools)](Game-Pools)
-- [UI - Dialogs, Input, TextDraws, Menus](UI)
-- [Color API (SFColor)](Color-API)
-
-**Network internals**
-- [Packet & RPC System](Packet-System)
-- [Raw RPC and packets](Raw-RPC-and-Packets)
-- [Working with SFEvents](Working-with-SFEvents)
-- [Arizona Custom Packets](Arizona-Custom-Packets)
-- [AZVoice](AZVoice)
-
-</td>
-<td width="50%" valign="top">
-
-### Русский
-
-**С чего начать**
-- [Установка](Установка)
-- [Внешние плагины](External-Plugins)
-- [Архитектура и пространства имён](Architecture-and-Compatibility)
-- [Модульная система](Модульная-система)
-- [Написание модулей](Написание-модулей)
-- [API модулей](API-модулей)
-- [Логирование](Логирование)
-
-**High-level API**
-- [Сеть (SF.Network)](Сеть)
-- [Чат (SF.Chat и SF.ArizonaChat)](Чат)
-- [Игроки (SF.Players)](Игроки)
-- [Мир - транспорт и камера](Мир)
-- [Игровые пулы (SF.Pools)](Игровые-пулы)
-- [UI - диалоги, ввод, textdraw, меню](UI-RU)
-- [API цветов (SFColor)](API-цветов)
-
-**Сетевой слой**
-- [Пакеты и RPC](Пакеты-и-RPC)
-- [Работа с сырыми RPC и пакетами](Работа-с-сырыми-RPC-и-пакетами)
-- [Работа с SFEvents](Работа-с-SFEvents)
-- [Кастомные пакеты Arizona](Кастомные-пакеты-Arizona)
-- [AZVoice](AZVoice-RU)
-
-</td>
-</tr>
-</table>
-
-## Ключевые возможности
-
-| Область | Что даёт |
+| Задача | Раздел |
 |---|---|
-| **Модули** | Декларативные `[SFModule]`-классы с lifecycle, telemetry, heartbeat, chat-commands |
-| **Сеть** | Двунаправленные хуки на RPC и пакеты, фильтры на hook-потоке, отправка и эмуляция через `SF.Network` |
-| **Парсинг** | Каталог парсеров для samp/arizona - готовые типы вместо ручного `BitStreamReader` |
-| **Пулы** | Типизированный доступ к players, vehicles, objects, pickups, menus, textdraws, gang zones, labels |
-| **UI** | Async-диалоги, keyboard state, textdraw snapshots, menu control |
-| **Debug Web** | ASP.NET minimal API на `localhost:7777` для живой инспекции модулей |
+| Разобраться в разделении сборок и совместимости | [Архитектура](Architecture-and-Compatibility), [версии SA-MP](SA-MP-клиенты) |
+| Сделать команды, управлять запуском и остановкой | [API модулей](API-модулей), [потоки и ресурсы](Потоки-и-время-жизни) |
+| Читать игроков и сущности в зоне стрима | [Игроки](Игроки), [пулы](Игровые-пулы), [сущности](Сущности) |
+| Получить raycast, проекцию или игровой tick | [Мир](Мир) |
+| Наблюдать RPC и пакеты | [Сеть](Сеть), [сырые кадры](Работа-с-сырыми-RPC-и-пакетами), [типизированные события](Работа-с-SFEvents) |
+| Отслеживать действия нативного клиента | [События SA-MP](События-SA-MP) |
+| Написать парсер, работать с битами и timestamp | [BitStream](BitStream), [RakNet timestamp](RakNet-timestamp), [расширения сети](Расширения-сети) |
+| Настроить хранение, диагностику и сборку | [Хранилище](Хранилище-модулей), [DebugWeb](DebugWeb), [сборка и релизы](Сборка-и-релизы), [ошибки](Диагностика) |
 
-## Требования
+## Границы реализации
 
-- GTA San Andreas 1.0 US
-- SA-MP 0.3.7 R3-1
-- SAMPFUNCS v5.5.0 rel.22
-- ASP.NET Core Runtime .NET 10 **x86** (для запуска; x64 недостаточно)
-- Стабильный .NET 10 SDK из `global.json`, PowerShell 7 и Visual Studio 2026 C++ tools v145 (для сборки)
+Ядро содержит профили SA-MP R1, R3-1 и R5-1. Это не означает поддержку произвольного изменённого `samp.dll`: неизвестный fingerprint отвергается. Подписка на неподтверждённый `Session.OnConnectAttempt` в R1 выбрасывает `SFSampFeatureUnavailableException`.
 
-> [!NOTE]
-> Клиент-версия важна - смещения в `src/SF.Runtime/Interop/Offsets/SampOffsets.cs` привязаны к конкретному билду SA-MP.
+Нативное событие сообщает о работе клиентской функции, а не о решении сервера. Клиентский пул не является полной базой объектов сервера. Локальная запись в GTA-сущность не даёт власти над сетевым состоянием. Эти различия разобраны на страницах соответствующих API.
+
+Создание своих ped, аренда моделей стриминга и задачи/анимации ped пока не представлены публичным API ядра. Отрисовка ImGui относится к отдельной библиотеке SFUI. Arizona-протокол, CEF, AZVoice и интеграция SAMPFUNCS вынесены в расширения; старые обращения `SF.Arizona` не являются частью нынешнего контракта.
+
+## English documentation
+
+[Installation](Installation), [writing modules](Writing-Modules), [module lifecycle](Module-System), [API reference](Module-API-Reference), [networking](Networking), [players](Players), [world](World), [UI](UI), [storage](Module-Storage), [logging](Logging). New cross-cutting reference pages are listed in the sidebar.
+
+Исходные контракты: [ISF](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/ISF.cs), [ISFGta](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Gta/ISFGta.cs), [ISFSamp](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Samp/ISFSamp.cs). Предыдущая реализация хранится в [legacy/master-outdated](https://github.com/AllahPower/SF-Arizona/tree/legacy/master-outdated) и не служит справочником для текущего API.

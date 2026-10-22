@@ -1,88 +1,15 @@
-# World (Vehicles & Camera)
+Use `context.SF.Gta.World`, Camera and Clock for local engine state. Network camera targets belong to Samp.Camera. Native queries require the game thread.
 
-> [!NOTE]
-> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+## Collision and projection
 
-## SF.Vehicles
+TryRaycast queries loaded collision and returns hit position, normal, surface and an optional entity reference. Buildings/dummies can produce hits without a supported GTA pool handle. TryFindGround searches building collision below the supplied point. No hit does not prove an unloaded area is empty.
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/Pools/SFVehicles.cs)
+TryWorldToScreen projects with the current GTA camera and near/far clipping; success does not imply viewport inclusion. Camera exposes orientation, FOV, mode and fade state. SFUI's render-camera snapshot describes a different boundary and must not be silently substituted for simulation-time camera state.
 
-```csharp
-int count = SF.Vehicles.Count;
+## Time
 
-if (SF.Vehicles.TryGet(vehicleId, out SFVehicle vehicle))
-{
-    SF.Chat.Add($"model={vehicle.ModelId} hp={vehicle.Health:F0}");
-}
+Gta.Clock publishes after GTA Idle Process, not on every message-loop iteration. It includes paused frames; inspect IsPaused. Delta is game time and is zero for the first tick, pause and timer reset. EngineTimeStep uses native 1/50-second units. Duplicate frame counters are suppressed. A conflicting Process call-site is reported unavailable rather than replaced with a fabricated timer.
 
-ushort nearestId = SF.Vehicles.GetNearestId();
-SFVehicle? nearest = SF.Vehicles.GetNearest();
+The public API does not yet provide model streaming leases, local ped creation or task/animation control. For existing entities see [entity handles and writes](Сущности).
 
-foreach (SFVehicle v in SF.Vehicles.Enumerate())
-{
-    // ...
-}
-```
-
-`SFVehicle` wraps `CVehicle` and exposes model, position, rotation, velocity, health, colors, plate, trailer, occupants, interior and params. `SFVehicleSnapshot` is a lightweight record struct for safe cross-thread reads via `TryGetSnapshot`.
-
-Server-authoritative updates:
-
-```csharp
-SF.Vehicles.ChangeInterior(vehicleId, interiorId);
-SF.Vehicles.SetParams(vehicleId, isObjective: false, isLocked: true);
-```
-
-## SF.Camera
-
-[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/World/SFCamera.cs)
-
-Read-only snapshot of the game camera plus subscriptions to the SA-MP camera RPC stream.
-
-### State
-
-```csharp
-if (SF.Camera.IsAvailable)
-{
-    Vector3 pos    = SF.Camera.Position;
-    Vector3 front  = SF.Camera.Front;
-    float fov      = SF.Camera.FieldOfView;
-    Vector3 lookAt = SF.Camera.GetLookAtPoint(distance: 50f);
-}
-
-// Aim-specific state from the local player
-byte aimMode      = SF.Camera.AimCameraMode;
-Vector3 aimPos    = SF.Camera.AimPosition;
-Vector3 aimDir    = SF.Camera.AimDirection;
-byte aimZoom      = SF.Camera.AimZoom;
-sbyte aspectRatio = SF.Camera.AspectRatio;
-
-SFLocalPlayerCameraTarget target = SF.Camera.Target;   // id + type of aimed target
-```
-
-### Server-driven camera events
-
-`SF.Camera` mirrors every server-side camera RPC as both an `IAsyncEnumerable<T>` and an `Action<T>` subscription:
-
-```csharp
-using IDisposable sub = SF.Camera.OnSetPosition(rpc =>
-    SF.Chat.Add($"camera pos set to {rpc.Position}"));
-
-await foreach (InterpolateCameraRpc rpc in SF.Camera.StreamInterpolate(token))
-{
-    // triggered every time the server interpolates the camera
-}
-```
-
-Available streams / subscriptions:
-
-| Event | Stream / Subscribe |
-|---|---|
-| `SetPlayerCameraPos` | `StreamSetPosition` / `OnSetPosition` |
-| `SetPlayerCameraLookAt` | `StreamSetLookAt` / `OnSetLookAt` |
-| `InterpolateCamera` | `StreamInterpolate` / `OnInterpolate` |
-| `AttachCameraToObject` | `StreamAttachToObject` / `OnAttachToObject` |
-| `SetCameraBehindPlayer` | `StreamResetBehindPlayer` / `OnResetBehindPlayer` |
-| `ToggleCameraTarget` | `StreamToggleTarget` / `OnToggleTarget` |
-| `SetPlayerObjectNoCameraCol` | `StreamDisableObjectCollision` |
-| Outgoing `CameraTargetUpdate` | `StreamOutgoingTargetUpdate` |
+Sources: [ISFWorld](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Gta/ISFWorld.cs), [camera](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Gta/ISFCamera.cs), [clock](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Gta/ISFGameClock.cs), [tests](https://github.com/AllahPower/SF-Arizona/blob/main/tests/SF.Network.Tests/GtaWorldTests.cs).

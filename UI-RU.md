@@ -1,72 +1,34 @@
-# UI (диалоги, ввод, TextDraw, меню)
+Базовое UI ядра - SA-MP чат, диалоги, чтение textdraw/menu state и клавиатура. D3D9/ImGui предоставляется отдельной SFUI, не встроенным static SF API.
 
-> [!NOTE]
-> Примеры с `SF`, нативными обёртками и `*Args` используют host API Runtime. Для внешнего плагина используйте `Context.SF` и контракты `SF.Abstractions`; методы и типы могут отличаться. Актуальные namespace и границы API: [архитектура и совместимость](Architecture-and-Compatibility). Примеры без зависимости от Runtime: [внешние плагины](External-Plugins).
+## Диалоги
 
-## SF.Dialog
-
-[Исходник](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFDialog.cs)
-
-Async-обёртка над диалоговой системой SA-MP. Каждый метод возвращает `Task`, который завершается, когда игрок нажимает кнопку или диалог закрывают.
+`Context.SF.Samp.Dialog` предоставляет ShowMessage, ShowInput, ShowList. Вызывайте их на игровом потоке. Результаты - SFDialogButton, SFDialogInputResult и SFDialogListResult; это не Runtime tuple API.
 
 ```csharp
-SFDialogButton button = await SF.Dialog.ShowMessage("Title", "Body text");
-
-(SFDialogButton button, string? text) = await SF.Dialog.ShowInput("Enter name", "Type your name:");
-
-(SFDialogButton button, int selectedIndex) = await SF.Dialog.ShowList(
-    "Pick one",
-    new[] { "Alpha\t10", "Beta\t20", "Gamma\t30" },
-    header: "Name\tValue");
+Context.RegisterAsyncChatCommand("toolslist", async (_, token) =>
+{
+    var result = await Context.SF.Samp.Dialog.ShowList(
+        "Tools", new[] { "First\t10", "Second\t20" }, "Name\tValue");
+    token.ThrowIfCancellationRequested();
+    await Context.InvokeOnMainThreadAsync(() =>
+        Context.SF.Samp.Chat.Add($"Button: {result.Button}, row: {result.SelectedIndex}"), token);
+});
 ```
 
-`SF.Dialog.Show(DialogStyle, title, text, okButton, cancelButton)` - общий метод для password / tablist-стилей. Подписи кнопок по умолчанию берутся из `OkCaption` / `CancelCaption` (статические поля, удобно для локализации).
+Проверяйте Button и диапазон SelectedIndex до обращения к исходному массиву: закрытие не означает выбор строки. Публичный контракт не предоставляет произвольный Show(style), настраиваемые static captions или CancellationToken для Show-методов.
 
-Диалоги сериализованы - новый ждёт закрытия предыдущего, поэтому их можно `await`-ить последовательно без ручной координации.
+В текущей реализации новый локальный dialog завершает прежний pending request; автоматической очереди независимых окон нет. Ответы на host-owned IDs перехватываются и не отправляются серверу как ответы на чужой dialog. Если сервер или другой мод меняет окно, это влияет на ожидающий запрос. Соблюдайте один UI flow и учитывайте закрытие/замену; отмена tracked-команды не добавляет token в ShowInput автоматически.
 
-## SF.Keyboard
+## TextDraws и menus
 
-[Исходник](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFKeyboard.cs)
+`Samp.Pools.TextDraws` поддерживает Exists, EnumerateIds и TryGetSnapshot. Public snapshot содержит копию данных; его чтение не даёт методы SetText/Draw. Меню предоставляют CurrentMenu, Cancelled, Exists и IDs. Старые инструкции про SFTextDraw/SFMenu Runtime wrappers к внешним плагинам не относятся.
 
-```csharp
-if (SF.Keyboard.IsKeyDown(VK.F5))
-{
-    // удерживается - срабатывает каждый кадр
-}
+Для selection/hover/click есть `Samp.Actions.TextDraws`. ID 65535 означает отсутствие цели/отмену, а notification не подтверждает ответ сервера.
 
-if (SF.Keyboard.IsKeyPressed(VK.F5))
-{
-    // фронт - срабатывает один раз на нажатие
-}
-```
+## Клавиатура
 
-Энам `VK` повторяет Win32 virtual key codes.
+`Context.SF.Keyboard.IsKeyDown(byte)` читает удержание; IsKeyPressed - переход в текущем sample. Например, Escape имеет Win32 VK 0x1B. Это sampled query, не эксклюзивное владение вводом и не отмена игрового hotkey. Чтение thread-safe, отдельные вызовы могут видеть разные samples.
 
-## TextDraw
+Если окно SFUI захватывает курсор/ввод, используйте правила его input ownership. Не вызывайте private SAMP mouse offsets из модуля параллельно с UI-библиотекой.
 
-`SF.Pools.TextDraws` перечисляет активные textdraw-ы SA-MP, `SFTextDraw` раскрывает типизированный `CTextDrawData`: позиция, стиль, модель, zoom, selectability, текст, плюс `TryGetSnapshot` для кросс-потокового чтения.
-
-```csharp
-foreach (SFTextDraw td in SF.Pools.TextDraws.Enumerate())
-{
-    if (td.TryGetSnapshot(out SFTextDrawSnapshot snapshot))
-    {
-        SF.Chat.Add($"{snapshot.Id} '{snapshot.Text}' @ ({snapshot.X}, {snapshot.Y})");
-    }
-}
-```
-
-`SetText` перезаписывает нативный текст, `Draw` форсит перерисовку.
-
-## Menu
-
-`SF.Pools.Menus` даёт доступ к пулу меню; `SFMenu` оборачивает отдельное меню: title/header/items, `ActiveRow`, `Show` и `Hide`.
-
-```csharp
-if (SF.Pools.Menus.TryGet(menuId, out SFMenu menu))
-{
-    menu.SetColumnTitle(0, "Items");
-    menu.AddItem(0, 0, "First");
-    menu.Show();
-}
-```
+Источники: [dialog contract](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Ui/ISFDialog.cs), [dialog runtime](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Ui/SFDialog.cs), [textdraw contract](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Samp/ISFTextDraws.cs), [keyboard](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Ui/ISFKeyboard.cs).

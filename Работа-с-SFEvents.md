@@ -1,169 +1,37 @@
-# Работа с SFEvents
+`Context.SF.Samp.Events` даёт подписки по типу разобранного payload. Это удобнее raw bytes, если стандартная модель уже есть в SF.Protocol. Тип должен происходить из той же host-shared сборки: собственная копия одинакового класса с тем же именем не станет тем же .NET Type.
 
-> [!NOTE]
-> Примеры с `SF`, нативными обёртками и `*Args` используют host API Runtime. Для внешнего плагина используйте `Context.SF` и контракты `SF.Abstractions`; методы и типы могут отличаться. Актуальные namespace и границы API: [архитектура и совместимость](Architecture-and-Compatibility). Примеры без зависимости от Runtime: [внешние плагины](External-Plugins).
-
-## Когда использовать `SF.Events`
-
-Этот слой нужен, когда parser уже существует и ты хочешь работать с типом, а не с `BitStreamReader`.
-
-Он особенно удобен для модулей, потому что:
-
-- убирает ручной разбор payload
-- поддерживает подписки и async stream
-- использует общий upstream bind на тип, а не отдельный hook на каждый модуль
-- удобно подключается через `ModuleContext`
-
-## Основные файлы
-
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedRpc.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEvents.ParsedPackets.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/Hosting/ModuleContextEventExtensions.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFRpcParsers.cs`
-- `https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Networking/SFPacketParsers.cs`
-
-## Подписка на RPC
+## Callback
 
 ```csharp
-using IDisposable sub = SF.Events.OnIncomingRpc<ShowDialogRpc>(rpc =>
+using SFSharp.Protocol.Rpc;
+
+Context.RegisterDisposable(Context.SF.Samp.Events.OnIncomingRpc<ClientMessageRpc>(message =>
 {
-    SF.Chat.Add($"dialog={rpc.DialogId} title={rpc.Title}");
-});
+    Context.IncrementCounter("chat.server-lines");
+    Context.SetDetail("chat.last", message.Text);
+}));
 ```
 
-### Важный момент
+Не выводите каждую полученную строку обратно в тот же поток чата без проверки источника: можно создать цикл через локальные наблюдения. Для мониторинга всех локально добавленных строк есть Chat.StreamEntries; для серверных строк - StreamServerEntries.
 
-В parser catalog RPC обычно регистрируются как wrapper `IncomingRpc<TPayload>` и `OutgoingRpc<TPayload>`, но `SF.Events` умеет принимать и сам payload.
-
-То есть оба варианта валидны:
+## Поток сообщений
 
 ```csharp
-SF.Events.OnIncomingRpc<ShowDialogRpc>(handler);
-SF.Events.OnIncomingRpc<IncomingRpc<ShowDialogRpc>>(handler);
-```
-
-На практике почти всегда стоит использовать именно payload-тип.
-
-## Подписка на пакеты
-
-```csharp
-using IDisposable sub = SF.Events.OnIncomingPacket<IncomingOnfootPacket>(packet =>
+await foreach (ClientMessageRpc message in
+    Context.SF.Samp.Events.StreamIncomingRpc<ClientMessageRpc>(cancellationToken))
 {
-    SF.Chat.Add($"player={packet.PlayerId} pos={packet.Data.Position}");
-});
-```
-
-Для Arizona subpacket API работает так же. Если parser возвращает `IncomingSubPacket<TPayload>`, `SF.Events` может отдать и wrapper, и сам payload.
-
-## Async stream
-
-```csharp
-await foreach (ClientMessageRpc rpc in SF.Events.StreamIncomingRpc<ClientMessageRpc>(cancellationToken))
-{
-    SF.Chat.Add(rpc.Text);
+    Context.IncrementCounter("chat.server-lines");
 }
 ```
 
-```csharp
-await foreach (IncomingOnfootPacket packet in SF.Events.StreamIncomingPacket<IncomingOnfootPacket>(cancellationToken))
-{
-    // packet.Data
-}
-```
+Доступны четыре направления: IncomingRpc, OutgoingRpc, IncomingPacket, OutgoingPacket - в callback и stream форме. Регистрация thread-safe; обработчики доставляются на главный поток. Тяжёлые расчёты всё равно нужно вынести из callback, передав worker только owned managed-данные.
 
-## Подключение через `ModuleContext`
+Парсер может не распознать сообщение. Typed API не является полным raw-recorder и не должен подменять неудачный разбор вымышленной моделью. Для неизвестного ID или анализа повреждённого payload используйте raw frame и TryParse.
 
-Для модулей есть sugar extension methods:
+## Жизненный цикл
 
-```csharp
-using IDisposable dialogSub = Context.RegisterIncomingRpc<ShowDialogRpc>(rpc =>
-{
-    SF.Chat.Add($"dialog={rpc.DialogId} title={rpc.Title}");
-});
+Callback-регистрацию передавайте RegisterDisposable. Для await foreach используйте токен текущего запуска; окончание перечисления удаляет его consumer. Не оставляйте фоновые перечисления без ownership. Weak type keys защищают пустой cache от удержания типов плагина, но не освобождают активного подписчика.
 
-using IDisposable weatherSub = Context.RegisterIncomingRpc<SetWeatherRpc>(rpc =>
-{
-    SF.Chat.Add($"weather={rpc.WeatherId}");
-});
+Native `Samp.Actions.RemotePlayers.OnSyncProcessed` сообщает о декодированных структурах самого клиента, а не о той же wire-модели Events. Выбор между ними зависит от того, исследуете ли вы сеть или обработку состояния клиентом.
 
-using IDisposable packetSub = Context.RegisterIncomingPacket<IncomingOnfootPacket>(packet =>
-{
-    SF.Chat.Add($"onfoot from={packet.PlayerId}");
-});
-```
-
-Доступные расширения:
-
-- `Context.RegisterIncomingRpc<T>()`
-- `Context.RegisterOutgoingRpc<T>()`
-- `Context.RegisterIncomingPacket<T>()`
-- `Context.RegisterOutgoingPacket<T>()`
-
-## Чем `SF.Events` отличается от raw API
-
-### `SF.Events`
-
-Плюсы:
-
-- короче код
-- меньше ручного парсинга
-- единый типизированный surface
-- удобно для модулей
-- подписки нормально снимаются через `IDisposable`
-
-Минусы:
-
-- зависит от parser catalog
-- если пакет ещё не описан, сначала нужно добавить parser
-- для reverse engineering raw path обычно удобнее
-
-### Raw API
-
-Плюсы:
-
-- полный доступ к payload и bitstream
-- легко анализировать неизвестные пакеты
-- удобно для сетевого дебага
-
-Минусы:
-
-- больше шаблонного кода
-- больше шанс ошибиться в разборе
-
-## Как выбирать
-
-Используй `SF.Events`, если:
-
-- тип уже есть в `SampRpc`, packet models или Arizona models
-- ты пишешь прикладной модуль
-- тебе не нужен transport-level доступ
-
-Используй raw API, если:
-
-- parser ещё не существует
-- ты исследуешь новый пакет
-- тебе нужны `DataBitLength`, `SubId`, offset, ручное чтение полей
-
-## Пример разницы
-
-### Raw RPC
-
-```csharp
-using IDisposable sub = SF.Rpc.Subscribe(ERpcId.ShowDialog, args =>
-{
-    ShowDialogRpc rpc = SampRpc.ParseShowDialog(args);
-    SF.Chat.Add(rpc.Title);
-});
-```
-
-### `SF.Events`
-
-```csharp
-using IDisposable sub = SF.Events.OnIncomingRpc<ShowDialogRpc>(rpc =>
-{
-    SF.Chat.Add(rpc.Title);
-});
-```
-
-Во втором варианте меньше шума и меньше шансов ошибиться.
+Источники: [ISFEvents](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/ISFEvents.cs), [RPC модели](https://github.com/AllahPower/SF-Arizona/tree/main/src/SF.Protocol/Rpc), [SFEventChannel](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Events/SFEventChannel.cs), [тесты channels](https://github.com/AllahPower/SF-Arizona/blob/main/tests/SF.Network.Tests/EventChannelTests.cs).

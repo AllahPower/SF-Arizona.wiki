@@ -1,151 +1,76 @@
-# External Plugins / Внешние плагины
+Плагин - каталог `SF/modules/<folder>/` с `manifest.json`, входной DLL и собственными зависимостями. Один плагин может содержать несколько модулей. Plugin ID, module ID и имя каталога - разные значения.
 
-External plugins are managed .NET 10 assemblies discovered under `<GameDir>/SF/modules/*/module.json`. They reference **only SF.Abstractions**, implement `ISFModule`, and obtain the host API through `Context.SF`.
-
-Внешний плагин использует только `SF.Abstractions`, реализует `ISFModule` и получает API через `Context.SF`. `SFModuleBase` и статический `SF` относятся к встроенному Runtime. Отдельная DLL не требует регистрации в `Bootstrap/Program.cs`.
-
-## Start from an existing sample / Готовый пример
-
-From the repository root:
-
-```powershell
-dotnet build examples/CommandEcho/CommandEcho.Example.csproj -c Release
-```
-
-The output is `artifacts/examples/Release/command-echo/`. Copy it into:
-
-```text
-<GameDir>/SF/modules/command-echo/
-  SF.Example.CommandEcho.dll
-  module.json
-  ... plugin-owned dependencies, if any ...
-```
-
-Do not ship an old `SF.Abstractions.dll` over the host copy in `SF/`. The plugin loader shares the host's Abstractions and logging contract assemblies.
-
-Examples available in [examples/](https://github.com/AllahPower/SF-Arizona/tree/main/examples): HelloWorld, CommandEcho, ConfigCounter, AntiAfkToggle and CefEmitor. The deployment archive does not include them.
-
-## Minimal module / Минимальный модуль
-
-```csharp
-using Microsoft.Extensions.Logging;
-using SFSharp.Abstractions.Modules;
-using SFSharp.Abstractions.Modules.Lifecycle;
-
-[SFModule("my-module", "My Module",
-    DefaultEnabled = true,
-    ExecutionModel = ModuleExecutionModel.MainThread)]
-public sealed class MyModule : ISFModule
-{
-    private IModuleContext Context => ((ISFModule)this).Context;
-
-    public Task OnStartingAsync()
-    {
-        Context.Log.LogInformation("Module started");
-        return Task.CompletedTask;
-    }
-
-    public async Task ExecuteAsync(CancellationToken cancellationToken)
-    {
-        using IDisposable command = Context.RegisterChatCommand("mycmd", args =>
-        {
-            Context.IncrementCounter("commands.mycmd");
-            Context.SF.Chat.Add(args ?? "hello");
-        });
-
-        await Task.Delay(Timeout.Infinite, cancellationToken);
-    }
-}
-```
-
-Lifecycle methods on `ISFModule` are public. Context is valid only for the active run; do not cache it after stop. Default interface methods manage the lifecycle and expose context/logging.
-
-Методы жизненного цикла в `ISFModule` - публичные. Контекст действителен только во время запуска модуля; после остановки нельзя сохранять его и продолжать использовать.
-
-## Project reference / Зависимость проекта
-
-Match the repository's sample settings:
-
-```xml
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <AssemblyName>MyPlugin</AssemblyName>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="PATH-TO-REPOSITORY/src/SF.Abstractions/SF.Abstractions.csproj">
-      <Private>false</Private>
-    </ProjectReference>
-    <None Update="module.json" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-</Project>
-```
-
-Replace `PATH-TO-REPOSITORY` with the actual relative or absolute path. For a project outside this repository, set the output location yourself; the repository centralizes its own outputs through `Directory.Build.props`.
-
-A direct DLL reference to the current host-compatible Abstractions build is also possible. Do not add a Runtime dependency merely to use its static proxy or native wrappers.
-
-## Manifest / Манифест
-
-Save `module.json` next to `MyPlugin.dll`:
+## Manifest
 
 ```json
 {
-  "id": "my-plugin",
-  "displayName": "My Plugin",
-  "assembly": "MyPlugin.dll",
-  "enabledOnStart": true
+  "id": "my.tools",
+  "displayName": "My Tools",
+  "version": "1.0.0",
+  "assembly": "MyTools.dll",
+  "enabledOnStart": true,
+  "dependencies": {
+    "sf": { "min": "5.0.0", "max": "5.x", "target": "5.0.0" }
+  }
 }
 ```
 
-Plugin id and module id are distinct: use `my-plugin` for plugin commands and `my-module` for module commands. A plugin can contain several attributed module classes. Module types need a parameterless constructor.
+Числа в примере показывают синтаксис. При выпуске своего плагина укажите сборку API, с которой действительно проверяли его работу, и поддерживаемый диапазон. Версия wiki не привязана к этому примеру.
 
-Optional manifest metadata includes `version`, `description`, `author`, `website` and `minHostVersion`; consult [PluginManifest](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/PluginLoading/PluginManifest.cs).
+`id`, SemVer `version` и `assembly` обязательны. ID имеет формат `[A-Za-z0-9][A-Za-z0-9._-]{0,127}`; `sf` зарезервирован для хоста. `assembly` - относительный путь внутри папки плагина. `displayName`, `description`, `author`, `website` задают метаданные. `module.json` и `minHostVersion` не заменяют нынешний формат зависимостей.
 
-## Load, stop and unload / Управление
+`enabledOnStart` задаёт начальный выбор для модулей плагина поверх `[SFModule(DefaultEnabled)]`. Сохранённое пользователем значение Autostart из `/sfs` имеет больший приоритет. Загрузка DLL и запуск каждого модуля - отдельные этапы.
+
+## Диапазоны и порядок
+
+`min` и `max` включают границу. `max` принимает точную версию или wildcard major/minor (`5.x`, `5.2.x`). `target` сообщает проверенную версию и должен попадать в диапазон. Поддерживаемая версия, отличная от target, даёт предупреждение; неподдерживаемая блокирует загрузку. Циклические зависимости и отсутствующие обязательные плагины также блокируют её.
+
+Хост сравнивается по числовому ядру версии: preview того же релиза не создаёт отдельный API. У других плагинов учитывается полный SemVer, включая prerelease. Если границы `sf` не заданы, хост выводит их из ссылки DLL на `SF.Abstractions`: min и target - версия ссылки, max - её major. Лучше объявлять условия явно.
+
+Зависимости manifest задаются по plugin ID и упорядочивают плагины. `[SFModule(Dependencies = ...)]` задаёт зависимости по module ID. Одно не заменяет другое. Нельзя выгрузить поставщика, пока загружены зависимые плагины.
+
+## Разрешение сборок
+
+Загрузчик сначала предоставляет фиксированные контракты хоста. Затем проверяет общие API самого плагина и его прямых зависимостей, затем частные DLL в папке плагина. Если нужная DLL экспортируется чужим плагином, но зависимость не объявлена, загрузка завершается с объяснением. Библиотеки из `SF/` используются как зависимости хоста, а не как общая свалка add-on DLL.
+
+Внешний проект ссылается на готовые DLL с `Private="false"`; см. [полный пример проекта](Написание-модулей). Не раздавайте свои копии контрактов. Прямая ссылка на Runtime не поддерживается.
+
+## Плагин-библиотека
+
+Чтобы несколько плагинов использовали одни типы API, поставщик перечисляет их simple assembly names:
+
+```json
+{
+  "id": "example.api",
+  "version": "1.0.0",
+  "assembly": "Example.Api.Plugin.dll",
+  "sharedAssemblies": ["Example.Api"]
+}
+```
+
+`Example.Api.dll` лежит рядом с manifest и остаётся resident в Default ALC. Входную DLL плагина и host contracts в этот список включать нельзя. Зависимости экспортируемого API также должны быть доступны через объявленные экспорты или библиотеки хоста, иначе Default ALC не найдёт их в частной папке.
+
+Потребитель объявляет `example.api` в `dependencies` и ссылается на `Example.Api.dll` без копирования. Видимость не транзитивна: если плагин сам использует типы SFUI, он сам объявляет `sf.ui`, даже если другой его поставщик уже зависит от SFUI.
+
+У имени сборки может быть только один экспортёр. Копия той же API DLL в `SF/` создаёт конфликт. Заменённая resident DLL не начинает использоваться после `plugin-reload`; для этого нужен выход из игры.
+
+## Управление
 
 ```text
 /sfs plugins
-/sfs plugin-load my-plugin
-/sfs start my-module
-/sfs stop my-module
-/sfs plugin-unload my-plugin
-/sfs plugin-reload my-plugin
+/sfs plugin-load my-tools
+/sfs start my-tools
+/sfs stop my-tools
+/sfs plugin-unload my.tools
+/sfs plugin-reload my.tools
 ```
 
-Plugins are discovered at startup. `enabledOnStart` controls their module autostart override.
+Для `plugin-load` указывайте каталог плагина. Для start/stop используется module ID из атрибута; для выгрузки - plugin ID из manifest. В примере они намеренно различаются.
 
-Stopping only cancels a module run. Unloading also unregisters the plugin's modules and requests collectible AssemblyLoadContext collection. Dispose subscriptions/commands, stop timers and background tasks, and do not retain plugin objects in host/static state. Inspect `sf_arz.log` if unloading reports `AssemblyLoadContextStillAlive`.
+Остановка отменяет запуск модуля. Выгрузка дополнительно удаляет регистрации и ожидает сборки collectible ALC. Если остаются задачи, callbacks, timers или внешние ссылки на типы плагина, DLL не освобождается. Не добивайтесь выгрузки принудительным освобождением native-памяти под живыми callbacks.
 
-Остановка модуля и освобождение DLL - разные операции. Для выгрузки нужно убрать внешние ссылки на делегаты, задачи и типы плагина, а не только завершить `ExecuteAsync`.
+Источники: [PluginManifest](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/PluginLoading/PluginManifest.cs), [PluginLoader](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/PluginLoading/PluginLoader.cs), [SharedAssemblyRegistry](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Modules/PluginLoading/SharedAssemblyRegistry.cs), [тесты зависимостей](https://github.com/AllahPower/SF-Arizona/blob/main/tests/SF.Network.Tests/PluginVersioningTests.cs).
 
-## Managed bitstream / Отправка RPC
+## English notes
 
-Inside an active main-thread module, build a complete chat-command RPC payload:
-
-```csharp
-using SFSharp.Abstractions.Interop.RakNet;
-using SFSharp.Abstractions.Interop.RakNet.BitStream;
-
-var writer = new BitStreamWriter();
-writer.WriteStringUInt32Length("/help");
-bool sent = Context.SF.Network.SendRpc(
-    (int)ERpcId.ServerCommand, writer.AsSpan(), writer.BitLength);
-```
-
-`ISFNetwork` takes spans and numeric IDs, not the Runtime builder delegate. Do not keep a bitstream or span across `await`. From background code, switch to the main thread **before** constructing/sending it.
-
-For raw packet subscriptions, use copied `IncomingPacketFrame` / `IncomingRpcFrame` from `SFSharp.Abstractions.Network`. Integer IDs select the public frame overloads. Their data is `ReadOnlyMemory<byte>`; preserve bit offsets when parsing RPC frames.
-
-## Assets and config / Ассеты и конфигурация
-
-- Plugin discovery folder: `<GameDir>/SF/modules/<plugin-folder>/`.
-- Default `Context.Assets`: `<GameDir>/SF/<moduleId>/`.
-- `Context.UserData`: `<MyDocuments>/GTA San Andreas User Files/SF/<moduleId>/`.
-- `Context.Config`: `config.json` inside UserData; use source-generated `JsonTypeInfo<T>`.
-
-Discovery and default asset folders are not the same. A plugin can resolve its own files beside its DLL when necessary; do not assume `Context.Assets` points to the manifest folder.
-
-See [Module Storage](Module-Storage), [Хранилище модулей](Хранилище-модулей) and [Architecture and Compatibility](Architecture-and-Compatibility).
+Deploy a complete folder with `manifest.json`, not `module.json`. Keep plugin IDs, module IDs and folder names distinct. `dependencies` orders plugins and validates inclusive version bounds; module dependencies belong to the attribute. The host shares its contracts, and API exporters use `sharedAssemblies` with explicit direct dependencies. Shared APIs remain resident until exit even when the exporting implementation unloads. See [Writing modules](Writing-Modules) for DLL references and [Module system](Module-System) for stop/unload behavior.

@@ -1,60 +1,9 @@
-# Game Pools (SF.Pools)
+`context.SF.Samp.Pools` groups Players, Vehicles, Objects, Actors, Pickups, Menus, GangZones, Labels and TextDraws. All queries read native memory and require the game thread. Public contracts return IDs and snapshots, not Runtime wrappers.
 
-> [!NOTE]
-> Examples using `SF`, native wrappers and `*Args` target the host Runtime API. External plugins use `Context.SF` and `SF.Abstractions` contracts; method names and types may differ. See [Architecture and Compatibility](Architecture-and-Compatibility) for namespaces and [External Plugins](External-Plugins) for Abstractions-only examples.
+Use IsAvailable/IsInitialized and normalized State where appropriate. RawState is revision-specific. Reconnect and restart can reset pools; invalidate cached mappings through Actions.Pools events. An available CNetGame does not prove that a particular entity exists.
 
-[Source](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Runtime/Game/Pools/SFGamePools.cs)
+Vehicles, labels and textdraws expose snapshots; other pools currently provide more limited existence/enumeration APIs. Do not assume a uniform create/delete/edit API. A method absent from Abstractions is not made public by finding a similarly named native wrapper.
 
-`SF.Pools` aggregates every SA-MP object pool exposed by the framework into a single entry point, plus net-game-level helpers. Prefer pool-specific entry points on `SF` itself (`SF.Players`, `SF.Vehicles`) where they exist - `SF.Pools.Actors`, `.Objects`, `.Pickups`, `.Menus`, `.GangZones`, `.Labels`, `.TextDraws` cover the rest.
+Server IDs, client pickup slots and GTA handles are distinct. Pickups.GetIndex resolves a server pickup ID. Samp.Entities maps supported server entities to GTA references. Client pools are not an inventory of all server objects outside the stream zone, and GTA pools can contain local objects with no SA-MP ID.
 
-## Net-game state
-
-```csharp
-if (!SF.Pools.IsAvailable) return;
-
-int state     = SF.Pools.State;        // CNetGame state machine value
-bool lan      = SF.Pools.IsLanMode;
-int poolsUp   = SF.Pools.InitializedPoolCount;
-nint rakptr   = SF.Pools.RakClientPointer;
-```
-
-Maintenance:
-
-```csharp
-SF.Pools.InitializePools();   // lazy pool init (rarely needed from user code)
-SF.Pools.UpdatePlayers();
-SF.Pools.ResetAll();          // or ResetPlayers / ResetVehicles / ...
-```
-
-## Actors
-
-```csharp
-foreach (SFActor actor in SF.Pools.Actors.Enumerate())
-{
-    SF.Chat.Add($"actor {actor.Id} skin={actor.Skin}");
-}
-
-ushort id = SF.Pools.Actors.Find(SF.Players.Local.Ped!);
-SF.Pools.Actors.Delete(id);
-```
-
-## Objects, pickups, menus, gangzones, labels, textdraws
-
-Every pool exposes the same shape:
-
-```csharp
-SF.Pools.Objects.Exists(id);
-SF.Pools.Objects.TryGet(id, out SFObject obj);
-SF.Pools.Objects.Enumerate();
-SF.Pools.Objects.EnumerateIds();
-```
-
-Pool-specific helpers (examples):
-
-- `SF.Pools.GangZones.Create(id, l, t, r, b, argb)` / `StartFlashing` / `StopFlashing` / `Delete`
-- `SF.Pools.Labels.Create(id, text, argb, pos, drawDistance, behindWalls, attachedToPlayer, attachedToVehicle)`
-- `SF.Pools.Menus.CurrentMenu` - id of the currently open menu
-
-## Entities
-
-`SFObject`, `SFPickup`, `SFLabel`, `SFGangZone`, `SFActor`, `SFPed`, `SFMenu`, `SFTextDraw` are lightweight wrappers over the native structs. They re-read memory on every property access so values stay current; `Native` / `NativePointer` is available when you need raw interop.
+Sources: [ISFGamePools](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Samp/ISFGamePools.cs), [individual contracts](https://github.com/AllahPower/SF-Arizona/tree/main/src/SF.Abstractions/Samp), [reset observations](https://github.com/AllahPower/SF-Arizona/blob/main/src/SF.Abstractions/Samp/Events/ISFSampPoolEvents.cs). See [entity handles](Сущности).
